@@ -1,11 +1,70 @@
-<div align="center">
+# Touchdown — Suivi de vol
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Application web mobile-first de suivi de vol et de calcul d'heure de départ idéale vers l'aéroport, pensée pour savoir exactement quand partir chercher un proche.
 
-  <h1>Built with AI Studio</h2>
+## Fonctionnalités
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- **Décision de départ en temps réel** : calcul automatique de l'heure de départ conseillée (`ETA - durée du trajet - marge de sécurité`) avec gestion des vols tardifs après minuit.
+- **Marge de sécurité & trajet ajustables** : sélection rapide (`10`, `15` ou `30 min`) et modification du mode de transport (`Voiture`, `RER / Train`, `Taxi / VTC`) et de la durée jusqu'au terminal.
+- **Suivi détaillé du vol actif** : ETA estimé vs heure prévue, progression du vol, terminal, porte et tapis bagages.
+- **Recherche et ajout de vols** : recherche par numéro de vol ou aéroport (`CDG`, `ORY`), saisie manuelle d'un vol et connexion optionnelle à l'API **AviationStack**.
+- **Alertes et réglages** : gestion des règles de rappel, fil d'activité, thème clair/sombre et horloge réelle ou simulée.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Stack technique
 
-</div>
+- **Frontend** : TypeScript, React 19, Tailwind CSS v4, Vite
+- **Backend** : Node.js, Express (`server.ts`) pour le relais sécurisé vers AviationStack
+
+## Installation locale
+
+### 1. Installer les dépendances
+
+```bash
+npm install
+```
+
+### 2. Configurer les variables d'environnement
+
+Copiez `.env.example` vers `.env` et ajoutez votre clé API AviationStack :
+
+```bash
+cp .env.example .env
+```
+
+Dans `.env` :
+
+```env
+AVIATIONSTACK_API_KEY="votre_cle_aviationstack"
+```
+
+> Sans clé `AVIATIONSTACK_API_KEY`, l'application reste entièrement utilisable avec des données de vol simulées synchronisées sur votre heure locale.
+
+### 3. Lancer en développement
+
+```bash
+npm run dev
+```
+
+L'application démarre sur `http://localhost:3000`.
+
+### 4. Compiler et lancer en production
+
+```bash
+npm run build
+npm start
+```
+
+## Structure du projet
+
+```text
+├── server.ts                  # Serveur Express & proxy /api/flights/search (AviationStack)
+├── src/
+│   ├── App.tsx                # État principal, persistance localStorage & navigation
+│   ├── components/            # Composants UI (Suivi, Recherche, Alertes, Réglages)
+│   ├── data/flights.ts        # Jeux de vols, alertes et paramètres par défaut
+│   ├── services/flightApi.ts  # Client API vers le serveur Express
+│   ├── types/flight.ts        # Types TypeScript
+│   └── utils/timing.ts        # Calculs d'horaires et passage de minuit
+├── .env.example               # Modèle des variables d'environnement
+└── package.json
+```

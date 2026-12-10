@@ -1,0 +1,6 @@
+{
+  "name": "Touchdown — Suivi de vol",
+  "description": "Application de suivi de vol et de calcul de l'heure de départ idéale vers l'aéroport.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

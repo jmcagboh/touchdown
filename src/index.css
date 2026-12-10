@@ -1,0 +1,140 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-success: #15803D;
+  --color-on-success: #FFFFFF;
+  --color-success-container: #DCFCE7;
+  --color-on-success-container: #14532D;
+
+  --color-warning: #904D00;
+  --color-on-warning: #FFFFFF;
+  --color-warning-container: #FEF3C7;
+  --color-on-warning-container: #78350F;
+
+  --color-light-primary: #022448;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #1E3A5F;
+  --color-light-on-primary-container: #D5E3FF;
+  --color-light-secondary: #904D00;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #FFEDE3;
+  --color-light-on-secondary-container: #663500;
+  --color-light-tertiary: #341F00;
+  --color-light-on-tertiary: #FFFFFF;
+  --color-light-tertiary-container: #503300;
+  --color-light-on-tertiary-container: #FFDDB2;
+  --color-light-error: #BA1A1A;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FFDAD6;
+  --color-light-on-error-container: #93000A;
+  --color-light-background: #F8F9FB;
+  --color-light-on-background: #191C1E;
+  --color-light-surface: #F8F9FB;
+  --color-light-surface-dim: #D9DADC;
+  --color-light-surface-bright: #FFFFFF;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #F2F4F6;
+  --color-light-surface-container: #EDEEF0;
+  --color-light-surface-container-high: #E7E8EA;
+  --color-light-surface-container-highest: #E1E2E4;
+  --color-light-on-surface: #191C1E;
+  --color-light-surface-variant: #E0E2EB;
+  --color-light-on-surface-variant: #43474E;
+  --color-light-outline: #74777F;
+  --color-light-outline-variant: #C4C6CF;
+  --color-light-inverse-surface: #2E3132;
+  --color-light-inverse-on-surface: #F0F1F3;
+  --color-light-inverse-primary: #ADC8F5;
+
+  --color-dark-primary: #ADC8F5;
+  --color-dark-on-primary: #133155;
+  --color-dark-primary-container: #1E3A5F;
+  --color-dark-on-primary-container: #D5E3FF;
+  --color-dark-secondary: #FFB77D;
+  --color-dark-on-secondary: #4D2600;
+  --color-dark-secondary-container: #D97707;
+  --color-dark-on-secondary-container: #3C1C00;
+  --color-dark-tertiary: #EDBF7F;
+  --color-dark-on-tertiary: #452B00;
+  --color-dark-tertiary-container: #503300;
+  --color-dark-on-tertiary-container: #FFDDB2;
+  --color-dark-error: #FFB4AB;
+  --color-dark-on-error: #690005;
+  --color-dark-error-container: #93000A;
+  --color-dark-on-error-container: #FFDAD6;
+  --color-dark-background: #111415;
+  --color-dark-on-background: #E1E2E4;
+  --color-dark-surface: #111415;
+  --color-dark-surface-dim: #111415;
+  --color-dark-surface-bright: #37393B;
+  --color-dark-surface-container-lowest: #0C0F10;
+  --color-dark-surface-container-low: #191C1E;
+  --color-dark-surface-container: #1D2022;
+  --color-dark-surface-container-high: #282A2C;
+  --color-dark-surface-container-highest: #323537;
+  --color-dark-on-surface: #E1E2E4;
+  --color-dark-surface-variant: #43474E;
+  --color-dark-on-surface-variant: #C4C6CF;
+  --color-dark-outline: #8E9199;
+  --color-dark-outline-variant: #43474E;
+  --color-dark-inverse-surface: #E1E2E4;
+  --color-dark-inverse-on-surface: #2E3132;
+  --color-dark-inverse-primary: #455F87;
+
+  --font-display: "Outfit", sans-serif;
+  --font-headline: "Outfit", sans-serif;
+  --font-title: "Hanken Grotesk", sans-serif;
+  --font-body: "Hanken Grotesk", sans-serif;
+  --font-label: "Hanken Grotesk", sans-serif;
+  --font-mono: "Geist Mono", monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-body);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--color-light-surface);
+    color: var(--color-light-on-surface);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  .dark body {
+    background-color: var(--color-dark-surface);
+    color: var(--color-dark-on-surface);
+  }
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.material-symbols-filled {
+  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
