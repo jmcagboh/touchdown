@@ -16,6 +16,15 @@ export async function searchLiveFlights(params: {
   if (params.arrIata) qs.set('arrIata', params.arrIata);
 
   const response = await fetch(`/api/flights/search?${qs.toString()}`);
+  const contentType = response.headers.get('content-type') || '';
+  if (response.status === 404 || !contentType.includes('application/json')) {
+    return {
+      configured: false,
+      source: 'simulated',
+      flights: [],
+    };
+  }
+
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as { error?: string };
     return {
