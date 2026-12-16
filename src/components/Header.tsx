@@ -29,11 +29,13 @@ export function Header({
           onClick={() => onSelectTab('suivi')}
           className="flex items-center gap-2 whitespace-nowrap shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary rounded-lg"
         >
-          <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shrink-0">
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              flight_land
-            </span>
-          </span>
+          <img
+            src="/touchdown-icon.svg"
+            alt=""
+            width={32}
+            height={32}
+            className="h-8 w-8 shrink-0 rounded-full"
+          />
           <span className="font-headline text-[20px] leading-[26px] font-semibold text-light-on-surface dark:text-dark-on-surface">
             Touchdown
           </span>

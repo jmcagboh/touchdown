@@ -6,6 +6,7 @@ import { DepartureHeroCard } from './components/DepartureHeroCard';
 import { Header } from './components/Header';
 import { SearchView } from './components/SearchView';
 import { SettingsView } from './components/SettingsView';
+import { SplashScreen } from './components/SplashScreen';
 import { TrackedFlightsList } from './components/TrackedFlightsList';
 import { TravelTimeModal } from './components/TravelTimeModal';
 import {
@@ -32,6 +33,7 @@ const STORAGE_KEYS = {
   rules: 'touchdown_alert_rules_v2',
   alerts: 'touchdown_alerts_v2',
   settings: 'touchdown_settings_v2',
+  splashSeen: 'touchdown_splash_seen_v1',
 };
 
 const LEGACY_DEMO_FLIGHT_IDS: Record<string, string> = {
@@ -47,6 +49,14 @@ function loadFromStorage<T>(key: string, fallback: () => T): T {
     return JSON.parse(raw) as T;
   } catch {
     return fallback();
+  }
+}
+
+function shouldShowSplash(): boolean {
+  try {
+    return window.localStorage.getItem(STORAGE_KEYS.splashSeen) !== 'true';
+  } catch {
+    return true;
   }
 }
 
@@ -165,6 +175,7 @@ export default function App() {
   const [alertRules, setAlertRules] = useState<AlertRule[]>(loadAlertRules);
   const [alerts, setAlerts] = useState<FlightAlertItem[]>(loadAlerts);
   const [settings, setSettings] = useState<AppSettings>(loadSettings);
+  const [showSplash, setShowSplash] = useState(shouldShowSplash);
 
   const [realNowMinutes, setRealNowMinutes] = useState<number>(() =>
     getRealNowMinutes(settings.pickupAirportCode === 'LFW' ? 'Africa/Lome' : undefined)
@@ -294,6 +305,15 @@ export default function App() {
 
   function showToast(msg: string) {
     setToastMessage(msg);
+  }
+
+  function handleDismissSplash() {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.splashSeen, 'true');
+    } catch {
+      // Continue even if the browser blocks storage.
+    }
+    setShowSplash(false);
   }
 
   function handleChangeMargin(margin: MarginOption) {
@@ -507,6 +527,16 @@ export default function App() {
     setAlerts(buildInitialAlerts(currentNow));
     setSettings(DEFAULT_SETTINGS);
     showToast('Données synchronisées sur l’heure actuelle');
+  }
+
+  if (showSplash) {
+    return (
+      <SplashScreen
+        airportCode={settings.pickupAirportCode}
+        airportName={settings.pickupAirportName}
+        onContinue={handleDismissSplash}
+      />
+    );
   }
 
   return (
