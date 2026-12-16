@@ -9,15 +9,18 @@ export function SplashScreen({
   airportName,
   onContinue,
 }: SplashScreenProps) {
+  const airportLabel = airportName.split(' - ')[0].trim() || airportCode;
+
   return (
-    <main className="relative isolate min-h-screen overflow-hidden bg-[#06182c] text-white">
+    <main className="touchdown-splash-enter relative isolate min-h-screen overflow-hidden bg-[#041629] text-white">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div className="absolute -left-40 -top-40 h-[28rem] w-[28rem] rounded-full bg-[#0f766e]/25 blur-3xl" />
-        <div className="absolute -right-32 top-20 h-[30rem] w-[30rem] rounded-full bg-[#d49a3a]/15 blur-3xl" />
-        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#04101f] to-transparent" />
+        <div className="absolute -left-40 -top-40 h-[28rem] w-[28rem] rounded-full bg-[#00b88a]/35 blur-3xl" />
+        <div className="absolute -right-32 top-20 h-[30rem] w-[30rem] rounded-full bg-[#ffad32]/25 blur-3xl" />
+        <div className="absolute left-[38%] top-[35%] h-[28rem] w-[28rem] rounded-full bg-[#1489df]/20 blur-3xl" />
+        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#020d19] to-transparent" />
         <div className="absolute inset-0 opacity-[0.08] [background-image:linear-gradient(rgba(255,255,255,.25)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.25)_1px,transparent_1px)] [background-size:48px_48px] [mask-image:linear-gradient(to_bottom,black,transparent_75%)]" />
       </div>
 
@@ -40,14 +43,14 @@ export function SplashScreen({
 
         <div className="grid flex-1 items-center gap-12 py-12 md:grid-cols-[1.05fr_.95fr] md:gap-8 md:py-14">
           <section className="max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-2 text-[11px] font-semibold uppercase tracking-[0.13em] text-[#c2e9df] shadow-lg shadow-black/10 backdrop-blur">
-              <span className="h-2 w-2 rounded-full bg-[#f4bd63] shadow-[0_0_14px_#f4bd63]" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#75e4c2]/25 bg-[#0c806a]/25 px-3.5 py-2 text-[11px] font-semibold uppercase tracking-[0.13em] text-[#a9f3d9] shadow-lg shadow-black/10 backdrop-blur">
+              <span className="h-2 w-2 rounded-full bg-[#ffbd4a] shadow-[0_0_14px_#ffbd4a]" />
               Né au Togo · prêt pour le monde
             </span>
 
             <h1 className="mt-7 font-headline text-[clamp(2.8rem,8vw,5.5rem)] font-bold leading-[0.98] tracking-[-0.055em]">
               L’arrivée approche.
-              <span className="mt-2 block bg-gradient-to-r from-[#f4c778] via-[#f8e6bf] to-white bg-clip-text text-transparent">
+              <span className="mt-2 block bg-gradient-to-r from-[#ffd166] via-[#ffb85c] to-[#ff8c69] bg-clip-text text-transparent">
                 Partez au bon moment.
               </span>
             </h1>
@@ -94,27 +97,82 @@ export function SplashScreen({
           >
             <div
               aria-hidden="true"
-              className="absolute -inset-8 rounded-full bg-gradient-to-br from-[#4ba58e]/20 via-transparent to-[#f4bd63]/20 blur-2xl"
+              className="absolute -inset-8 rounded-full bg-gradient-to-br from-[#00d4a0]/35 via-[#138fe2]/10 to-[#ffb23f]/30 blur-2xl"
             />
-            <div className="relative overflow-hidden rounded-[2rem] border border-white/15 bg-white/[0.07] p-5 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-7">
+            <div className="relative overflow-hidden rounded-[2rem] border border-[#7bdcc8]/25 bg-gradient-to-br from-[#123e60]/95 via-[#0b2947]/95 to-[#101d37]/95 p-5 shadow-2xl shadow-[#00101f]/60 backdrop-blur-xl sm:p-7">
               <div
                 aria-hidden="true"
-                className="absolute -right-20 -top-24 h-64 w-64 rounded-full border border-white/10"
+                className="absolute -right-20 -top-24 h-64 w-64 rounded-full border border-[#43d6b1]/15"
               />
               <div
                 aria-hidden="true"
-                className="absolute -right-12 -top-16 h-48 w-48 rounded-full border border-white/10"
+                className="absolute -right-12 -top-16 h-48 w-48 rounded-full border border-[#ffc45e]/20"
               />
 
-              <div className="relative flex items-center justify-between gap-3">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-[62px] z-0 h-[154px] overflow-hidden opacity-90"
+              >
+                <svg viewBox="0 0 470 190" className="h-full w-full" fill="none">
+                  <defs>
+                    <linearGradient id="touchdown-route-glow" x1="52" y1="157" x2="412" y2="73">
+                      <stop stopColor="#38D9B3" stopOpacity=".1" />
+                      <stop offset=".55" stopColor="#63D7FF" stopOpacity=".9" />
+                      <stop offset="1" stopColor="#FFD166" stopOpacity=".95" />
+                    </linearGradient>
+                    <path
+                      id="touchdown-flight-route"
+                      d="M47 155C119 24 316 19 414 92"
+                    />
+                  </defs>
+                  <path
+                    d="M47 155C119 24 316 19 414 92"
+                    stroke="url(#touchdown-route-glow)"
+                    strokeDasharray="5 9"
+                    strokeLinecap="round"
+                    strokeWidth="2"
+                  />
+                  <circle cx="414" cy="92" r="13" stroke="#FFD166" strokeOpacity=".8" />
+                  <circle
+                    className="touchdown-radar-pulse"
+                    cx="414"
+                    cy="92"
+                    r="15"
+                    stroke="#FFD166"
+                    strokeWidth="2"
+                  />
+                  <g className="touchdown-cloud-drift" fill="#BCEBFF" fillOpacity=".42">
+                    <path d="M82 61c0-7 6-13 13-13 3-9 12-15 22-15 12 0 22 9 23 21 7 1 12 7 12 14H82z" />
+                    <path d="M286 148c0-5 4-9 9-9 2-7 8-11 15-11 9 0 15 6 16 15 5 1 9 5 9 10h-49z" />
+                  </g>
+                  <g className="touchdown-flight-motion" fill="#fff">
+                    <animateMotion
+                      dur="6.5s"
+                      repeatCount="indefinite"
+                      rotate="auto"
+                      keyPoints="0;1;1"
+                      keyTimes="0;.88;1"
+                      calcMode="linear"
+                    >
+                      <mpath href="#touchdown-flight-route" />
+                    </animateMotion>
+                    <path d="M-13-5H2l7-9h4l-3 9 12 5-12 5 3 9H9l-7-9h-15l5-5z" />
+                  </g>
+                  <g className="touchdown-static-plane" transform="translate(230 58)" fill="#fff">
+                    <path d="M-13-5H2l7-9h4l-3 9 12 5-12 5 3 9H9l-7-9h-15l5-5z" />
+                  </g>
+                </svg>
+              </div>
+
+              <div className="relative z-10 flex items-center justify-between gap-3">
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.19em] text-white/45">
                     Aperçu · données simulées
                   </p>
                   <p className="mt-1 font-mono text-sm font-semibold tracking-wide">SIM 101</p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#b8e3d3]/10 px-3 py-1.5 text-[10px] font-semibold text-[#b8e3d3]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#7ad2af]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0ed9a2]/15 px-3 py-1.5 text-[10px] font-semibold text-[#89f0cc]">
+                  <span className="touchdown-live-pulse h-1.5 w-1.5 rounded-full bg-[#33e6a8]" />
                   En approche
                 </span>
               </div>
@@ -132,8 +190,8 @@ export function SplashScreen({
                   <div className="h-px flex-1 bg-gradient-to-r from-white/15 via-[#f4bd63]/70 to-white/15" />
                 </div>
                 <div className="text-right">
-                  <p className="font-headline text-3xl font-bold tracking-tight">LFW</p>
-                  <p className="mt-1 text-[11px] text-white/45">Lomé</p>
+                  <p className="font-headline text-3xl font-bold tracking-tight">{airportCode}</p>
+                  <p className="mt-1 max-w-[130px] truncate text-[11px] text-white/55">{airportLabel}</p>
                 </div>
               </div>
 

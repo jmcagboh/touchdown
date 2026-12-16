@@ -101,7 +101,7 @@ export function ActiveFlightCard({
               />
             </div>
             <span
-              className="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary rotate-90"
+              className="material-symbols-outlined touchdown-flight-float text-[18px] text-light-primary dark:text-dark-primary rotate-90"
               aria-hidden="true"
             >
               flight
@@ -123,7 +123,7 @@ export function ActiveFlightCard({
             <span
               role="status"
               aria-label="Mise à jour en direct"
-              className="inline-block w-2 h-2 rounded-full bg-success shrink-0"
+              className="touchdown-live-pulse inline-block w-2 h-2 rounded-full bg-success shrink-0"
             />
             <span className="text-[12px] leading-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {flight.status === 'landed' ? 'Atterri' : 'En vol'} · Mis à jour il y a{' '}

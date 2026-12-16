@@ -34,7 +34,7 @@ export function Header({
             alt=""
             width={32}
             height={32}
-            className="h-8 w-8 shrink-0 rounded-full"
+            className="h-8 w-8 shrink-0 rounded-full transition-transform duration-300 hover:-rotate-6 hover:scale-105"
           />
           <span className="font-headline text-[20px] leading-[26px] font-semibold text-light-on-surface dark:text-dark-on-surface">
             Touchdown
