@@ -8,7 +8,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
-const AVIATIONSTACK_BASE_URL = 'http://api.aviationstack.com/v1/flights';
+const AVIATIONSTACK_BASE_URL = 'https://api.aviationstack.com/v1/flights';
 
 interface AviationStackFlight {
   flight_status?: string;
@@ -49,13 +49,17 @@ interface AviationStackFlight {
 
 function formatIsoTimeHHMM(isoString?: string): string {
   if (!isoString) return '00:00';
-  const match = isoString.match(/T(\d{2}):(\d{2})/);
-  if (match) {
-    return `${match[1]}:${match[2]}`;
-  }
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return '00:00';
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  const parts = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: 'Europe/Paris',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const hour = parts.find((part) => part.type === 'hour')?.value ?? '00';
+  const minute = parts.find((part) => part.type === 'minute')?.value ?? '00';
+  return `${hour}:${minute}`;
 }
 
 function computeProgressPercent(

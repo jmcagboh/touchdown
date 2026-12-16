@@ -6,6 +6,7 @@ interface ActiveFlightCardProps {
   onRefreshFlight: (flightId: string) => void;
   onRemoveFlight: (flightId: string) => void;
   canRemove: boolean;
+  isRefreshing?: boolean;
 }
 
 export function ActiveFlightCard({
@@ -13,6 +14,7 @@ export function ActiveFlightCard({
   onRefreshFlight,
   onRemoveFlight,
   canRemove,
+  isRefreshing = false,
 }: ActiveFlightCardProps) {
   const statusInfo = getFlightStatusLabel(flight);
 
@@ -141,12 +143,13 @@ export function ActiveFlightCard({
           <button
             type="button"
             onClick={() => onRefreshFlight(flight.id)}
-            className="inline-flex items-center gap-1 font-semibold text-light-primary dark:text-dark-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded cursor-pointer"
+            disabled={isRefreshing}
+            className="inline-flex items-center gap-1 font-semibold text-light-primary dark:text-dark-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded cursor-pointer disabled:cursor-wait disabled:opacity-60"
           >
-            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+            <span className={`material-symbols-outlined text-[15px] ${isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true">
               refresh
             </span>
-            <span>Actualiser</span>
+            <span>{isRefreshing ? 'Actualisation...' : 'Actualiser'}</span>
           </button>
 
           {canRemove && (
