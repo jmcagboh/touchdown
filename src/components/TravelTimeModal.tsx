@@ -10,8 +10,9 @@ interface TravelTimeModalProps {
 
 const MODES: { id: TransportMode; label: string; icon: string }[] = [
   { id: 'car', label: 'Voiture', icon: 'directions_car' },
-  { id: 'transit', label: 'RER / Train', icon: 'train' },
-  { id: 'taxi', label: 'Taxi / VTC', icon: 'local_taxi' },
+  { id: 'motorbike_taxi', label: 'Zémidjan', icon: 'two_wheeler' },
+  { id: 'taxi', label: 'Taxi', icon: 'local_taxi' },
+  { id: 'transit', label: 'Transport public', icon: 'train' },
 ];
 
 const PRESETS = [20, 30, 35, 45, 60];
@@ -61,7 +62,7 @@ export function TravelTimeModal({ flight, onClose, onSave }: TravelTimeModalProp
           <span className="text-[12px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
             Mode de transport
           </span>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {MODES.map((item) => {
               const selected = mode === item.id;
               return (

@@ -1,9 +1,15 @@
 import { Flight, MarginOption, TransportMode } from '../types/flight';
-import { computeDeparturePlan, formatMinutesToTime, formatTerminalLabel } from '../utils/timing';
+import {
+  computeDeparturePlan,
+  formatMinutesToTime,
+  formatTerminalLabel,
+  getRealNowMinutes,
+} from '../utils/timing';
 
 interface DepartureHeroCardProps {
   flight: Flight;
   nowMinutes: number;
+  clockMode: 'realtime' | 'simulated';
   onChangeMargin: (margin: MarginOption) => void;
   onEditTravelTime: () => void;
 }
@@ -13,18 +19,24 @@ const MARGIN_OPTIONS: MarginOption[] = [10, 15, 30];
 function getTransportIcon(mode: TransportMode): string {
   if (mode === 'transit') return 'train';
   if (mode === 'taxi') return 'local_taxi';
+  if (mode === 'motorbike_taxi') return 'two_wheeler';
   return 'directions_car';
 }
 
 export function DepartureHeroCard({
   flight,
   nowMinutes,
+  clockMode,
   onChangeMargin,
   onEditTravelTime,
 }: DepartureHeroCardProps) {
-  const plan = computeDeparturePlan(flight, nowMinutes);
+  const flightNowMinutes =
+    clockMode === 'realtime' && flight.destinationTimeZone
+      ? getRealNowMinutes(flight.destinationTimeZone)
+      : nowMinutes;
+  const plan = computeDeparturePlan(flight, flightNowMinutes);
   const terminalLabel = formatTerminalLabel(flight.destinationCode, flight.terminal);
-  const currentTimeFormatted = formatMinutesToTime(nowMinutes);
+  const currentTimeFormatted = formatMinutesToTime(flightNowMinutes);
 
   const badgeColors =
     plan.tone === 'warning'

@@ -6,6 +6,7 @@ interface AviationStackFlight {
   flight_status?: string;
   departure?: {
     airport?: string;
+    timezone?: string;
     iata?: string;
     scheduled?: string;
     estimated?: string;
@@ -16,6 +17,7 @@ interface AviationStackFlight {
   };
   arrival?: {
     airport?: string;
+    timezone?: string;
     iata?: string;
     scheduled?: string;
     estimated?: string;
@@ -45,19 +47,26 @@ function sendJson(res: ServerResponse, statusCode: number, body: unknown) {
   res.end(JSON.stringify(body));
 }
 
-function formatIsoTimeHHMM(isoString?: string): string {
+function formatIsoTimeHHMM(isoString?: string, timeZone?: string): string {
   if (!isoString) return '00:00';
   const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return '00:00';
-  const parts = new Intl.DateTimeFormat('fr-FR', {
-    timeZone: 'Europe/Paris',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date);
-  const hour = parts.find((part) => part.type === 'hour')?.value ?? '00';
-  const minute = parts.find((part) => part.type === 'minute')?.value ?? '00';
-  return `${hour}:${minute}`;
+  if (!Number.isNaN(date.getTime()) && timeZone) {
+    try {
+      const parts = new Intl.DateTimeFormat('fr-FR', {
+        timeZone,
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).formatToParts(date);
+      const hour = parts.find((part) => part.type === 'hour')?.value ?? '00';
+      const minute = parts.find((part) => part.type === 'minute')?.value ?? '00';
+      return `${hour}:${minute}`;
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+    }
+  }
+  const match = isoString.match(/T(\d{2}):(\d{2})/);
+  return match ? `${match[1]}:${match[2]}` : '00:00';
 }
 
 function computeProgressPercent(
@@ -89,7 +98,7 @@ function mapAviationStackFlight(raw: AviationStackFlight) {
     mappedStatus = 'delayed';
   }
 
-  const destCode = (raw.arrival?.iata || 'CDG').toUpperCase();
+  const destCode = (raw.arrival?.iata || 'LFW').toUpperCase();
   const depIso = raw.departure?.actual || raw.departure?.estimated || raw.departure?.scheduled;
   const arrSchedIso = raw.arrival?.scheduled;
   const arrEstIso = raw.arrival?.actual || raw.arrival?.estimated || raw.arrival?.scheduled;
@@ -101,18 +110,20 @@ function mapAviationStackFlight(raw: AviationStackFlight) {
     originCode: (raw.departure?.iata || 'MAD').toUpperCase(),
     originCity: raw.departure?.airport || raw.departure?.iata || 'Origine',
     destinationCode: destCode,
-    destinationCity: raw.arrival?.airport || destCode,
+    destinationCity:
+      raw.arrival?.airport || (destCode === 'LFW' ? 'Lomé' : destCode),
+    destinationTimeZone: raw.arrival?.timezone,
     terminal: raw.arrival?.terminal || '1',
     gate: raw.arrival?.gate ? `Porte ${raw.arrival.gate}` : 'Porte à venir',
     baggageClaim: raw.arrival?.baggage ? `Tapis ${raw.arrival.baggage}` : 'Tapis à venir',
     aircraft: raw.aircraft?.iata || 'Appareil commercial',
-    departureTime: formatIsoTimeHHMM(depIso),
-    scheduledArrivalTime: formatIsoTimeHHMM(arrSchedIso),
-    estimatedArrivalTime: formatIsoTimeHHMM(arrEstIso),
+    departureTime: formatIsoTimeHHMM(depIso, raw.departure?.timezone),
+    scheduledArrivalTime: formatIsoTimeHHMM(arrSchedIso, raw.arrival?.timezone),
+    estimatedArrivalTime: formatIsoTimeHHMM(arrEstIso, raw.arrival?.timezone),
     delayMinutes: delayMins,
     status: mappedStatus,
     progressPercent: computeProgressPercent(statusRaw, depIso, arrEstIso),
-    travelMinutes: destCode === 'ORY' ? 28 : 35,
+    travelMinutes: 35,
     transportMode: 'car' as const,
     safetyMargin: 15 as const,
     lastUpdatedMinutesAgo: 0,

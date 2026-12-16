@@ -15,8 +15,23 @@ export function formatMinutesToTime(totalMinutes: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-export function getRealNowMinutes(): number {
+export function getRealNowMinutes(timeZone?: string): number {
   const now = new Date();
+  if (timeZone) {
+    try {
+      const parts = new Intl.DateTimeFormat('fr-FR', {
+        timeZone,
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).formatToParts(now);
+      const hour = Number(parts.find((part) => part.type === 'hour')?.value);
+      const minute = Number(parts.find((part) => part.type === 'minute')?.value);
+      if (Number.isFinite(hour) && Number.isFinite(minute)) return hour * 60 + minute;
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+    }
+  }
   return now.getHours() * 60 + now.getMinutes();
 }
 

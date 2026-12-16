@@ -1,10 +1,12 @@
 import { Flight } from '../types/flight';
-import { computeDeparturePlan, getFlightStatusLabel } from '../utils/timing';
+import { computeDeparturePlan, getFlightStatusLabel, getRealNowMinutes } from '../utils/timing';
+import type { AppSettings } from '../types/flight';
 
 interface TrackedFlightsListProps {
   flights: Flight[];
   activeFlightId: string;
   nowMinutes: number;
+  clockMode: AppSettings['clockMode'];
   onSelectFlight: (flightId: string) => void;
   onOpenSearch: () => void;
 }
@@ -13,6 +15,7 @@ export function TrackedFlightsList({
   flights,
   activeFlightId,
   nowMinutes,
+  clockMode,
   onSelectFlight,
   onOpenSearch,
 }: TrackedFlightsListProps) {
@@ -56,7 +59,11 @@ export function TrackedFlightsList({
         <div className="grid grid-cols-1 gap-2">
           {flights.map((flight) => {
             const isActive = flight.id === activeFlightId;
-            const plan = computeDeparturePlan(flight, nowMinutes);
+            const flightNowMinutes =
+              clockMode === 'realtime' && flight.destinationTimeZone
+                ? getRealNowMinutes(flight.destinationTimeZone)
+                : nowMinutes;
+            const plan = computeDeparturePlan(flight, flightNowMinutes);
             const statusInfo = getFlightStatusLabel(flight);
 
             const badgeClass =

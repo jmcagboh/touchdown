@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   computeDeparturePlan,
   formatMinutesToTime,
+  getRealNowMinutes,
   parseTimeToMinutes,
   resolveRelativeMinuteDiff,
 } from './timing';
@@ -23,16 +24,31 @@ test('resolves a landed flight before midnight', () => {
   assert.equal(resolveRelativeMinuteDiff(1380, 120, true), -180);
 });
 
+test('reads the current time in the selected airport timezone', () => {
+  const expected = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: 'Africa/Lome',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  })
+    .formatToParts(new Date())
+    .filter((part) => part.type === 'hour' || part.type === 'minute')
+    .map((part) => Number(part.value));
+
+  assert.equal(getRealNowMinutes('Africa/Lome'), expected[0] * 60 + expected[1]);
+});
+
 test('computes departure plan with travel and safety margin', () => {
   const flight: Flight = {
     id: 'test',
     flightNumber: 'AF 1',
     airline: 'Air France',
-    originCode: 'MAD',
-    originCity: 'Madrid',
-    destinationCode: 'CDG',
-    destinationCity: 'Paris',
-    terminal: '2F',
+    originCode: 'ACC',
+    originCity: 'Accra',
+    destinationCode: 'LFW',
+    destinationCity: 'Lomé',
+    destinationTimeZone: 'Africa/Lome',
+    terminal: '1',
     gate: 'F1',
     baggageClaim: 'T1',
     aircraft: 'A320',

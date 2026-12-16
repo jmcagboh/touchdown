@@ -23,9 +23,12 @@ export function ActiveFlightCard({
       ? 'bg-warning-container text-on-warning-container dark:bg-dark-secondary-container/25 dark:text-dark-secondary'
       : 'bg-success-container text-on-success-container dark:bg-emerald-950/60 dark:text-emerald-300';
 
-  const shortTerminal = flight.terminal.startsWith('T')
-    ? flight.terminal
-    : `T${flight.terminal}`;
+  const shortTerminal =
+    flight.terminal === '—'
+      ? 'Terminal à confirmer'
+      : flight.terminal.startsWith('T')
+        ? flight.terminal
+        : `T${flight.terminal}`;
 
   return (
     <article

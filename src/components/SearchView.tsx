@@ -6,6 +6,7 @@ import {
   computeDeparturePlan,
   formatMinutesToTime,
   getFlightStatusLabel,
+  getRealNowMinutes,
   parseTimeToMinutes,
 } from '../utils/timing';
 
@@ -13,6 +14,7 @@ interface SearchViewProps {
   trackedFlights: Flight[];
   settings: AppSettings;
   nowMinutes: number;
+  clockMode: AppSettings['clockMode'];
   onToggleTrackFlight: (flight: Flight) => void;
   onSelectAndViewFlight: (flightId: string) => void;
 }
@@ -21,19 +23,22 @@ export function SearchView({
   trackedFlights,
   settings,
   nowMinutes,
+  clockMode,
   onToggleTrackFlight,
   onSelectAndViewFlight,
 }: SearchViewProps) {
   const [query, setQuery] = useState('');
-  const [airportFilter, setAirportFilter] = useState<'ALL' | 'CDG' | 'ORY'>('ALL');
+  const [airportFilter, setAirportFilter] = useState(settings.pickupAirportCode);
+  const [showAllAirports, setShowAllAirports] = useState(false);
   const [showCustomForm, setShowCustomForm] = useState(false);
 
   // Custom flight form state
   const [customCode, setCustomCode] = useState('');
-  const [customAirline, setCustomAirline] = useState('Air France');
-  const [customOrigin, setCustomOrigin] = useState('BCN');
-  const [customDestination, setCustomDestination] = useState<'CDG' | 'ORY'>('CDG');
-  const [customTerminal, setCustomTerminal] = useState('2F');
+  const [customAirline, setCustomAirline] = useState('Vol de démonstration');
+  const [customOrigin, setCustomOrigin] = useState('ACC');
+  const [customDestinationCode, setCustomDestinationCode] = useState(settings.pickupAirportCode);
+  const [customDestinationName, setCustomDestinationName] = useState(settings.pickupAirportName);
+  const [customTerminal, setCustomTerminal] = useState('1');
   const [customEta, setCustomEta] = useState(() => formatMinutesToTime(nowMinutes + 80));
   const [liveFlights, setLiveFlights] = useState<Flight[]>([]);
   const [isSearchingLive, setIsSearchingLive] = useState(false);
@@ -44,9 +49,10 @@ export function SearchView({
   useEffect(() => {
     const trimmed = query.trim().toUpperCase().replace(/\s+/g, '');
     const looksLikeFlightCode = /^[A-Z0-9]{2}\d{1,4}$/.test(trimmed);
-    const arrCode = airportFilter !== 'ALL' ? airportFilter : undefined;
+    const arrCode = airportFilter.trim().toUpperCase();
+    const hasValidAirportCode = /^[A-Z]{3}$/.test(arrCode);
 
-    if (!looksLikeFlightCode && !arrCode) {
+    if (!looksLikeFlightCode && (showAllAirports || !hasValidAirportCode)) {
       setLiveFlights([]);
       setLiveError(null);
       return;
@@ -59,17 +65,14 @@ export function SearchView({
       try {
         const res = await searchLiveFlights({
           flightIata: looksLikeFlightCode ? trimmed : undefined,
-          arrIata: !looksLikeFlightCode ? arrCode : undefined,
+          arrIata: !looksLikeFlightCode && !showAllAirports ? arrCode : undefined,
         });
         if (cancelled) return;
         if (res.source === 'live') {
           setLiveFlights(
             res.flights.map((f) => ({
               ...f,
-              travelMinutes:
-                f.destinationCode === 'ORY'
-                  ? settings.oryTravelMinutes
-                  : settings.cdgTravelMinutes,
+              travelMinutes: settings.defaultTravelMinutes,
               transportMode: settings.defaultTransportMode,
               safetyMargin: settings.defaultMargin,
             }))
@@ -98,8 +101,8 @@ export function SearchView({
   }, [
     query,
     airportFilter,
-    settings.oryTravelMinutes,
-    settings.cdgTravelMinutes,
+    showAllAirports,
+    settings.defaultTravelMinutes,
     settings.defaultTransportMode,
     settings.defaultMargin,
   ]);
@@ -111,11 +114,22 @@ export function SearchView({
 
   const filteredCatalog = useMemo(() => {
     if (liveFlights.length > 0) {
-      return liveFlights;
+      const q = query.trim().toLowerCase();
+      return liveFlights.filter(
+        (flight) =>
+          (showAllAirports || flight.destinationCode === airportFilter.toUpperCase()) &&
+          (!q ||
+            flight.flightNumber.toLowerCase().includes(q) ||
+            flight.airline.toLowerCase().includes(q) ||
+            flight.originCode.toLowerCase().includes(q) ||
+            flight.originCity.toLowerCase().includes(q) ||
+            flight.destinationCode.toLowerCase().includes(q) ||
+            flight.destinationCity.toLowerCase().includes(q))
+      );
     }
     const q = query.trim().toLowerCase();
     return catalog.filter((flight) => {
-      if (airportFilter !== 'ALL' && flight.destinationCode !== airportFilter) {
+      if (!showAllAirports && flight.destinationCode !== airportFilter.toUpperCase()) {
         return false;
       }
       if (!q) return true;
@@ -127,35 +141,34 @@ export function SearchView({
         flight.destinationCode.toLowerCase().includes(q)
       );
     });
-  }, [liveFlights, catalog, query, airportFilter]);
+  }, [liveFlights, catalog, query, airportFilter, showAllAirports]);
 
   function handleAddCustomFlight(e: FormEvent) {
     e.preventDefault();
     const cleaned = customCode.trim().toUpperCase();
-    if (!cleaned) return;
-
-    const travelMins =
-      customDestination === 'ORY' ? settings.oryTravelMinutes : settings.cdgTravelMinutes;
+    const destinationCode = customDestinationCode.trim().toUpperCase();
+    if (!cleaned || !/^[A-Z]{3}$/.test(destinationCode)) return;
 
     const newFlight: Flight = {
       id: `custom-${cleaned.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`,
       flightNumber: cleaned,
       airline: customAirline.trim() || 'Compagnie aérienne',
-      originCode: customOrigin.trim().toUpperCase().slice(0, 3) || 'MRS',
-      originCity: customOrigin.trim().toUpperCase() || 'Marseille',
-      destinationCode: customDestination,
-      destinationCity: customDestination === 'ORY' ? 'Paris Orly' : 'Paris Roissy',
-      terminal: customTerminal.trim() || '2F',
+      originCode: customOrigin.trim().toUpperCase().slice(0, 3) || 'ACC',
+      originCity: customOrigin.trim().toUpperCase() || 'Accra',
+      destinationCode,
+      destinationCity: customDestinationName.trim() || destinationCode,
+      destinationTimeZone: destinationCode === 'LFW' ? 'Africa/Lome' : undefined,
+      terminal: customTerminal.trim() || '—',
       gate: 'Porte attribuée',
       baggageClaim: 'Tapis à venir',
-      aircraft: 'Airbus A320',
+      aircraft: 'À préciser',
       departureTime: formatMinutesToTime(parseTimeToMinutes(customEta) - 105),
       scheduledArrivalTime: customEta,
       estimatedArrivalTime: customEta,
       delayMinutes: 0,
       status: 'on_time',
       progressPercent: 50,
-      travelMinutes: travelMins,
+      travelMinutes: settings.defaultTravelMinutes,
       transportMode: settings.defaultTransportMode,
       safetyMargin: settings.defaultMargin,
       lastUpdatedMinutesAgo: 0,
@@ -176,7 +189,7 @@ export function SearchView({
               Rechercher un vol
             </h1>
             <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
-              Numéro de vol, compagnie ou aéroport de provenance
+              Recherche internationale par numéro, compagnie ou code IATA d’arrivée
             </p>
           </div>
 
@@ -204,33 +217,43 @@ export function SearchView({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Ex. AF 1427, Lufthansa, Madrid, LHR..."
+            placeholder="Ex. AF 1427, Lufthansa, Accra, ACC..."
             aria-label="Rechercher un vol"
             className="w-full h-11 pl-11 pr-4 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-[14px] text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary"
           />
         </div>
 
-        {/* Airport Filter Segmented Controls */}
+        {/* Arrival Airport Filter */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5" role="group" aria-label="Filtrer par aéroport d'arrivée">
-            {(['ALL', 'CDG', 'ORY'] as const).map((code) => {
-              const active = airportFilter === code;
-              const label = code === 'ALL' ? 'Tous les vols' : `Arrivée ${code}`;
-              return (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => setAirportFilter(code)}
-                  className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                      : 'bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container'
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
+          <div className="flex items-center gap-2">
+            <label htmlFor="arrival-airport-filter" className="text-[12px] font-semibold">
+              Arrivée (code IATA)
+            </label>
+            <input
+              id="arrival-airport-filter"
+              type="text"
+              value={airportFilter}
+              maxLength={3}
+              pattern="[A-Za-z]{3}"
+              aria-label="Filtrer par code IATA d’arrivée"
+              onChange={(e) => {
+                setAirportFilter(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3));
+                setShowAllAirports(false);
+              }}
+              className="w-16 h-9 px-2 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-[13px] text-light-on-surface dark:text-dark-on-surface text-center"
+            />
+            <button
+              type="button"
+              aria-pressed={showAllAirports}
+              onClick={() => setShowAllAirports(true)}
+              className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition-colors cursor-pointer ${
+                showAllAirports
+                  ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                  : 'bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant'
+              }`}
+            >
+              Tous les aéroports
+            </button>
           </div>
 
           <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
@@ -262,7 +285,7 @@ export function SearchView({
                 required
                 value={customCode}
                 onChange={(e) => setCustomCode(e.target.value)}
-                placeholder="Ex. AF 1143"
+                placeholder="Ex. votre numéro de vol"
                 className="h-10 px-3 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-[14px] font-mono text-light-on-surface dark:text-dark-on-surface"
               />
             </div>
@@ -301,20 +324,29 @@ export function SearchView({
             <div className="grid grid-cols-2 gap-2">
               <div className="flex flex-col gap-1">
                 <label
-                  htmlFor="custom-dest"
+                  htmlFor="custom-dest-code"
                   className="text-[12px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant"
                 >
-                  Arrivée
+                  Arrivée (code IATA) *
                 </label>
-                <select
-                  id="custom-dest"
-                  value={customDestination}
-                  onChange={(e) => setCustomDestination(e.target.value as 'CDG' | 'ORY')}
+                <input
+                  id="custom-dest-code"
+                  type="text"
+                  required
+                  value={customDestinationCode}
+                  maxLength={3}
+                  pattern="[A-Za-z]{3}"
+                  onChange={(e) => {
+                    const code = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
+                    setCustomDestinationCode(code);
+                    setCustomDestinationName(
+                      code === settings.pickupAirportCode
+                        ? settings.pickupAirportName
+                        : code
+                    );
+                  }}
                   className="h-10 px-2.5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-[14px] font-mono text-light-on-surface dark:text-dark-on-surface"
-                >
-                  <option value="CDG">CDG</option>
-                  <option value="ORY">ORY</option>
-                </select>
+                />
               </div>
               <div className="flex flex-col gap-1">
                 <label
@@ -330,6 +362,22 @@ export function SearchView({
                   className="h-10 px-2.5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-[14px] font-mono text-light-on-surface dark:text-dark-on-surface"
                 />
               </div>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor="custom-dest-name"
+                className="text-[12px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant"
+              >
+                Ville ou nom de l’aéroport
+              </label>
+              <input
+                id="custom-dest-name"
+                value={customDestinationName}
+                onChange={(e) => setCustomDestinationName(e.target.value)}
+                placeholder={customDestinationCode || 'Ville ou aéroport'}
+                className="h-10 px-3 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-[14px] text-light-on-surface dark:text-dark-on-surface"
+              />
             </div>
 
             <div className="flex flex-col gap-1">
@@ -374,14 +422,15 @@ export function SearchView({
             const trackedVersion =
               trackedFlights.find((f) => f.id === catalogFlight.id) ?? {
                 ...catalogFlight,
-                travelMinutes:
-                  catalogFlight.destinationCode === 'ORY'
-                    ? settings.oryTravelMinutes
-                    : settings.cdgTravelMinutes,
+                travelMinutes: settings.defaultTravelMinutes,
                 transportMode: settings.defaultTransportMode,
                 safetyMargin: settings.defaultMargin,
               };
-            const plan = computeDeparturePlan(trackedVersion, nowMinutes);
+            const flightNowMinutes =
+              clockMode === 'realtime' && catalogFlight.destinationTimeZone
+                ? getRealNowMinutes(catalogFlight.destinationTimeZone)
+                : nowMinutes;
+            const plan = computeDeparturePlan(trackedVersion, flightNowMinutes);
             const statusInfo = getFlightStatusLabel(catalogFlight);
 
             const badgeClass =
@@ -405,8 +454,10 @@ export function SearchView({
                       </span>
                     </div>
                     <p className="text-[13px] font-semibold text-light-on-surface dark:text-dark-on-surface mt-1">
-                      {catalogFlight.originCity} ({catalogFlight.originCode}) → {catalogFlight.destinationCode} T
-                      {catalogFlight.terminal.replace('T', '')}
+                      {catalogFlight.originCity} ({catalogFlight.originCode}) →{' '}
+                      {catalogFlight.destinationCity} ({catalogFlight.destinationCode})
+                      {catalogFlight.terminal !== '—' &&
+                        ` · Terminal ${catalogFlight.terminal.replace(/^T/, '')}`}
                     </p>
                   </div>
 

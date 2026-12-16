@@ -34,6 +34,12 @@ const STORAGE_KEYS = {
   settings: 'touchdown_settings_v2',
 };
 
+const LEGACY_DEMO_FLIGHT_IDS: Record<string, string> = {
+  'af-1427': 'sim-101',
+  'u2-4812': 'sim-202',
+  'af-7621': 'sim-303',
+};
+
 function loadFromStorage<T>(key: string, fallback: () => T): T {
   try {
     const raw = window.localStorage.getItem(key);
@@ -55,8 +61,20 @@ function isFlight(value: unknown): value is Flight {
 }
 
 function loadFlights(): Flight[] {
-  const value = loadFromStorage<unknown>(STORAGE_KEYS.flights, () => buildInitialTrackedFlights());
-  return Array.isArray(value) ? value.filter(isFlight) : buildInitialTrackedFlights();
+  const initialFlights = () => buildInitialTrackedFlights(getRealNowMinutes('Africa/Lome'));
+  const value = loadFromStorage<unknown>(STORAGE_KEYS.flights, initialFlights);
+  if (!Array.isArray(value)) return initialFlights();
+  const flights = value.filter(isFlight);
+  if (!flights.some((flight) => flight.id in LEGACY_DEMO_FLIGHT_IDS)) return flights;
+  return [
+    ...flights.filter((flight) => !(flight.id in LEGACY_DEMO_FLIGHT_IDS)),
+    ...initialFlights(),
+  ];
+}
+
+function loadActiveFlightId(): string {
+  const value = loadFromStorage(STORAGE_KEYS.activeFlightId, () => 'sim-101');
+  return LEGACY_DEMO_FLIGHT_IDS[value] ?? value;
 }
 
 function loadAlertRules(): AlertRule[] {
@@ -75,9 +93,11 @@ function loadAlertRules(): AlertRule[] {
 }
 
 function loadAlerts(): FlightAlertItem[] {
-  const value = loadFromStorage<unknown>(STORAGE_KEYS.alerts, () => buildInitialAlerts());
-  return Array.isArray(value) &&
-    value.every(
+  const initialAlerts = () => buildInitialAlerts(getRealNowMinutes('Africa/Lome'));
+  const value = loadFromStorage<unknown>(STORAGE_KEYS.alerts, initialAlerts);
+  if (
+    !Array.isArray(value) ||
+    !value.every(
       (alert) =>
         alert &&
         typeof alert === 'object' &&
@@ -85,39 +105,70 @@ function loadAlerts(): FlightAlertItem[] {
         typeof (alert as Partial<FlightAlertItem>).flightNumber === 'string' &&
         typeof (alert as Partial<FlightAlertItem>).read === 'boolean'
     )
-    ? (value as FlightAlertItem[])
-    : buildInitialAlerts();
+  ) {
+    return initialAlerts();
+  }
+  const oldDemoAlerts = new Set(['alert-1', 'alert-2', 'alert-3']);
+  if (!value.some((alert) => oldDemoAlerts.has((alert as FlightAlertItem).id))) {
+    return value as FlightAlertItem[];
+  }
+  return [
+    ...initialAlerts(),
+    ...value.filter((alert) => !oldDemoAlerts.has((alert as FlightAlertItem).id)),
+  ];
 }
 
 function loadSettings(): AppSettings {
   const value = loadFromStorage<unknown>(STORAGE_KEYS.settings, () => DEFAULT_SETTINGS);
   if (!value || typeof value !== 'object') return DEFAULT_SETTINGS;
   const settings = value as Partial<AppSettings>;
-  if (
-    (settings.theme !== 'light' && settings.theme !== 'dark') ||
-    ![10, 15, 30].includes(settings.defaultMargin as MarginOption) ||
-    !['car', 'transit', 'taxi'].includes(settings.defaultTransportMode as string) ||
-    typeof settings.cdgTravelMinutes !== 'number' ||
-    typeof settings.oryTravelMinutes !== 'number' ||
-    (settings.clockMode !== 'realtime' && settings.clockMode !== 'simulated') ||
-    typeof settings.simulatedNowMinutes !== 'number'
-  ) {
-    return DEFAULT_SETTINGS;
-  }
-  return settings as AppSettings;
+  const defaultTransportMode =
+    settings.defaultTransportMode === 'car' ||
+    settings.defaultTransportMode === 'transit' ||
+    settings.defaultTransportMode === 'taxi' ||
+    settings.defaultTransportMode === 'motorbike_taxi'
+      ? settings.defaultTransportMode
+      : DEFAULT_SETTINGS.defaultTransportMode;
+  return {
+    theme: settings.theme === 'dark' ? 'dark' : DEFAULT_SETTINGS.theme,
+    defaultMargin: [10, 15, 30].includes(settings.defaultMargin as MarginOption)
+      ? (settings.defaultMargin as MarginOption)
+      : DEFAULT_SETTINGS.defaultMargin,
+    defaultTransportMode,
+    pickupAirportCode:
+      typeof settings.pickupAirportCode === 'string' &&
+      /^[A-Z]{3}$/.test(settings.pickupAirportCode)
+        ? settings.pickupAirportCode
+        : DEFAULT_SETTINGS.pickupAirportCode,
+    pickupAirportName:
+      typeof settings.pickupAirportName === 'string' && settings.pickupAirportName.trim()
+        ? settings.pickupAirportName.trim()
+        : DEFAULT_SETTINGS.pickupAirportName,
+    defaultTravelMinutes:
+      typeof settings.defaultTravelMinutes === 'number' &&
+      Number.isFinite(settings.defaultTravelMinutes)
+        ? Math.max(5, Math.min(300, settings.defaultTravelMinutes))
+        : DEFAULT_SETTINGS.defaultTravelMinutes,
+    clockMode: settings.clockMode === 'simulated' ? 'simulated' : 'realtime',
+    simulatedNowMinutes:
+      typeof settings.simulatedNowMinutes === 'number' &&
+      Number.isFinite(settings.simulatedNowMinutes)
+        ? settings.simulatedNowMinutes
+        : DEFAULT_SETTINGS.simulatedNowMinutes,
+  };
 }
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('suivi');
   const [trackedFlights, setTrackedFlights] = useState<Flight[]>(loadFlights);
-  const [activeFlightId, setActiveFlightId] = useState<string>(() =>
-    loadFromStorage(STORAGE_KEYS.activeFlightId, () => 'af-1427')
-  );
+  const [activeFlightId, setActiveFlightId] = useState<string>(loadActiveFlightId);
   const [alertRules, setAlertRules] = useState<AlertRule[]>(loadAlertRules);
   const [alerts, setAlerts] = useState<FlightAlertItem[]>(loadAlerts);
   const [settings, setSettings] = useState<AppSettings>(loadSettings);
 
-  const [realNowMinutes, setRealNowMinutes] = useState<number>(() => getRealNowMinutes());
+  const [realNowMinutes, setRealNowMinutes] = useState<number>(() =>
+    getRealNowMinutes(settings.pickupAirportCode === 'LFW' ? 'Africa/Lome' : undefined)
+  );
   const [isTravelModalOpen, setIsTravelModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [refreshingFlightId, setRefreshingFlightId] = useState<string | null>(null);
@@ -173,11 +224,13 @@ export default function App() {
 
   // Real-time clock refresh every 30s
   useEffect(() => {
+    const timeZone = settings.pickupAirportCode === 'LFW' ? 'Africa/Lome' : undefined;
+    setRealNowMinutes(getRealNowMinutes(timeZone));
     const interval = window.setInterval(() => {
-      setRealNowMinutes(getRealNowMinutes());
+      setRealNowMinutes(getRealNowMinutes(timeZone));
     }, 30000);
     return () => window.clearInterval(interval);
-  }, []);
+  }, [settings.pickupAirportCode]);
 
   useEffect(() => {
     if (!trackedFlights.some((flight) => flight.id === activeFlightId) && trackedFlights[0]) {
@@ -192,7 +245,11 @@ export default function App() {
     if (!departuresEnabled) return;
 
     for (const flight of trackedFlights) {
-      const plan = computeDeparturePlan(flight, nowMinutes);
+      const flightNowMinutes =
+        settings.clockMode === 'realtime' && flight.destinationTimeZone
+          ? getRealNowMinutes(flight.destinationTimeZone)
+          : nowMinutes;
+      const plan = computeDeparturePlan(flight, flightNowMinutes);
       const key = `${flight.id}-${plan.recommendedDepartureMinutes}`;
       if (
         flight.status !== 'landed' &&
@@ -206,8 +263,8 @@ export default function App() {
             id: `alert-depart-${key}-${Date.now()}`,
             flightNumber: flight.flightNumber,
             title: 'Rappel avant le départ',
-            message: `Prépare-toi à partir à ${plan.recommendedDepartureTime} pour rejoindre ${flight.destinationCode} T${flight.terminal.replace('T', '')}.`,
-            timestamp: formatMinutesToTime(nowMinutes),
+            message: `Prépare-toi à partir à ${plan.recommendedDepartureTime} pour rejoindre l’aéroport ${flight.destinationCode}.`,
+            timestamp: formatMinutesToTime(flightNowMinutes),
             severity: 'warning',
             read: false,
           },
@@ -215,7 +272,7 @@ export default function App() {
         ]);
       }
     }
-  }, [alertRules, nowMinutes, trackedFlights]);
+  }, [alertRules, nowMinutes, settings.clockMode, trackedFlights]);
 
   // Auto-dismiss toast
   useEffect(() => {
@@ -264,6 +321,10 @@ export default function App() {
     setRefreshingFlightId(flightId);
     try {
       const liveUpdate = await fetchLiveFlightStatus(target.flightNumber);
+      const targetNowMinutes =
+        settings.clockMode === 'realtime' && target.destinationTimeZone
+          ? getRealNowMinutes(target.destinationTimeZone)
+          : nowMinutes;
 
       setTrackedFlights((prev) =>
         prev.map((f) => {
@@ -306,7 +367,7 @@ export default function App() {
               flightNumber: target.flightNumber,
               title: 'Changement d’ETA et retard',
               message: `Nouvel ETA à ${liveUpdate.estimatedArrivalTime} (retard de ${liveUpdate.delayMinutes} min).`,
-              timestamp: formatMinutesToTime(nowMinutes),
+              timestamp: formatMinutesToTime(targetNowMinutes),
               severity: 'warning',
               read: false,
             },
@@ -320,7 +381,7 @@ export default function App() {
               flightNumber: target.flightNumber,
               title: 'Confirmation d’atterrissage',
               message: `Le vol ${target.flightNumber} a atterri à ${liveUpdate.destinationCode}.`,
-              timestamp: formatMinutesToTime(nowMinutes),
+              timestamp: formatMinutesToTime(targetNowMinutes),
               severity: 'success',
               read: false,
             },
@@ -360,13 +421,17 @@ export default function App() {
 
     setTrackedFlights((prev) => [flight, ...prev]);
     setActiveFlightId(flight.id);
-    const plan = computeDeparturePlan(flight, nowMinutes);
+    const flightNowMinutes =
+      settings.clockMode === 'realtime' && flight.destinationTimeZone
+        ? getRealNowMinutes(flight.destinationTimeZone)
+        : nowMinutes;
+    const plan = computeDeparturePlan(flight, flightNowMinutes);
     const newAlert: FlightAlertItem = {
       id: `alert-${Date.now()}`,
       flightNumber: flight.flightNumber,
       title: 'Vol suivi ajouté',
       message: `${flight.originCode} → ${flight.destinationCode}. Départ conseillé à ${plan.recommendedDepartureTime}.`,
-      timestamp: formatMinutesToTime(nowMinutes),
+      timestamp: formatMinutesToTime(flightNowMinutes),
       severity: 'info',
       read: false,
     };
@@ -397,16 +462,20 @@ export default function App() {
 
   function handleTriggerTestAlert() {
     const target = activeFlight ?? trackedFlights[0];
-    const flightNumber = target ? target.flightNumber : 'AF 1427';
-    const plan = target ? computeDeparturePlan(target, nowMinutes) : null;
+    const flightNumber = target ? target.flightNumber : 'SIM 101';
+    const targetNowMinutes =
+      target && settings.clockMode === 'realtime' && target.destinationTimeZone
+        ? getRealNowMinutes(target.destinationTimeZone)
+        : nowMinutes;
+    const plan = target ? computeDeparturePlan(target, targetNowMinutes) : null;
     const item: FlightAlertItem = {
       id: `alert-test-${Date.now()}`,
       flightNumber,
       title: 'Rappel de départ',
       message: plan
-        ? `Pars à ${plan.recommendedDepartureTime} (${plan.countdownLabel}) pour rejoindre ${target.destinationCode} T${target.terminal.replace('T', '')}.`
+        ? `Pars à ${plan.recommendedDepartureTime} (${plan.countdownLabel}) pour rejoindre l’aéroport ${target.destinationCode}.`
         : 'Prépare-toi à partir vers le terminal.',
-      timestamp: formatMinutesToTime(nowMinutes),
+      timestamp: formatMinutesToTime(targetNowMinutes),
       severity: 'warning',
       read: false,
     };
@@ -422,18 +491,18 @@ export default function App() {
     if (clockModeChanged && patch.clockMode) {
       const targetNow =
         patch.clockMode === 'realtime'
-          ? getRealNowMinutes()
+          ? getRealNowMinutes(settings.pickupAirportCode === 'LFW' ? 'Africa/Lome' : undefined)
           : settings.simulatedNowMinutes;
       setTrackedFlights(buildInitialTrackedFlights(targetNow));
       setAlerts(buildInitialAlerts(targetNow));
-      setActiveFlightId('af-1427');
+      setActiveFlightId('sim-101');
     }
   }
 
   function handleResetAll() {
-    const currentNow = getRealNowMinutes();
+    const currentNow = getRealNowMinutes('Africa/Lome');
     setTrackedFlights(buildInitialTrackedFlights(currentNow));
-    setActiveFlightId('af-1427');
+    setActiveFlightId('sim-101');
     setAlertRules(DEFAULT_ALERT_RULES);
     setAlerts(buildInitialAlerts(currentNow));
     setSettings(DEFAULT_SETTINGS);
@@ -459,6 +528,7 @@ export default function App() {
                   <DepartureHeroCard
                     flight={activeFlight}
                     nowMinutes={nowMinutes}
+                    clockMode={settings.clockMode}
                     onChangeMargin={handleChangeMargin}
                     onEditTravelTime={() => setIsTravelModalOpen(true)}
                   />
@@ -501,6 +571,7 @@ export default function App() {
                 flights={trackedFlights}
                 activeFlightId={activeFlight?.id ?? ''}
                 nowMinutes={nowMinutes}
+                clockMode={settings.clockMode}
                 onSelectFlight={(id) => setActiveFlightId(id)}
                 onOpenSearch={() => setActiveTab('rechercher')}
               />
@@ -513,6 +584,7 @@ export default function App() {
             trackedFlights={trackedFlights}
             settings={settings}
             nowMinutes={nowMinutes}
+            clockMode={settings.clockMode}
             onToggleTrackFlight={handleToggleTrackFlight}
             onSelectAndViewFlight={handleSelectAndViewFlight}
           />

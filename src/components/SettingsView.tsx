@@ -1,4 +1,5 @@
 import { AppSettings, MarginOption, TransportMode } from '../types/flight';
+import { DEFAULT_SETTINGS } from '../data/flights';
 import { formatMinutesToTime } from '../utils/timing';
 
 interface SettingsViewProps {
@@ -61,12 +62,13 @@ export function SettingsView({
           <span className="text-[14px] font-semibold text-light-on-surface dark:text-dark-on-surface">
             Mode de transport favori
           </span>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {(
               [
                 { id: 'car', label: 'Voiture', icon: 'directions_car' },
-                { id: 'transit', label: 'RER / Train', icon: 'train' },
-                { id: 'taxi', label: 'Taxi / VTC', icon: 'local_taxi' },
+                { id: 'motorbike_taxi', label: 'Zémidjan', icon: 'two_wheeler' },
+                { id: 'taxi', label: 'Taxi', icon: 'local_taxi' },
+                { id: 'transit', label: 'Transport public', icon: 'train' },
               ] as { id: TransportMode; label: string; icon: string }[]
             ).map((mode) => {
               const active = settings.defaultTransportMode === mode.id;
@@ -91,46 +93,76 @@ export function SettingsView({
           </div>
         </div>
 
-        {/* Default Airport Travel Times */}
+        {/* Pickup Airport & Default Travel Time */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
           <div className="flex flex-col gap-1.5">
             <label
-              htmlFor="cdg-travel"
+              htmlFor="pickup-airport-code"
               className="text-[13px] font-semibold text-light-on-surface dark:text-dark-on-surface"
             >
-              Trajet vers Paris CDG (min)
+              Aéroport de prise en charge (code IATA)
             </label>
             <input
-              id="cdg-travel"
-              type="number"
-              min={5}
-              max={180}
-              value={settings.cdgTravelMinutes}
-              onChange={(e) =>
+              id="pickup-airport-code"
+              type="text"
+              maxLength={3}
+              pattern="[A-Za-z]{3}"
+              value={settings.pickupAirportCode}
+              onChange={(e) => {
+                const code = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
                 onUpdateSettings({
-                  cdgTravelMinutes: Math.max(5, Math.min(180, Number(e.target.value) || 35)),
-                })
-              }
+                  pickupAirportCode: code,
+                  pickupAirportName:
+                    code === 'LFW' ? DEFAULT_SETTINGS.pickupAirportName : code,
+                });
+              }}
+              onBlur={() => {
+                if (!/^[A-Z]{3}$/.test(settings.pickupAirportCode)) {
+                  onUpdateSettings({
+                    pickupAirportCode: DEFAULT_SETTINGS.pickupAirportCode,
+                    pickupAirportName: DEFAULT_SETTINGS.pickupAirportName,
+                  });
+                }
+              }}
               className="h-10 px-3 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-[14px] text-light-on-surface dark:text-dark-on-surface tabular-nums"
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
             <label
-              htmlFor="ory-travel"
+              htmlFor="pickup-airport-name"
               className="text-[13px] font-semibold text-light-on-surface dark:text-dark-on-surface"
             >
-              Trajet vers Paris ORY (min)
+              Nom de l’aéroport
             </label>
             <input
-              id="ory-travel"
+              id="pickup-airport-name"
+              type="text"
+              value={settings.pickupAirportName}
+              onChange={(e) => onUpdateSettings({ pickupAirportName: e.target.value })}
+              className="h-10 px-3 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-[14px] text-light-on-surface dark:text-dark-on-surface"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5 sm:col-span-2">
+            <label
+              htmlFor="default-travel-time"
+              className="text-[13px] font-semibold text-light-on-surface dark:text-dark-on-surface"
+            >
+              Temps de trajet estimé vers {settings.pickupAirportCode || 'l’aéroport'} (min)
+            </label>
+            <input
+              id="default-travel-time"
               type="number"
               min={5}
-              max={180}
-              value={settings.oryTravelMinutes}
+              max={300}
+              value={settings.defaultTravelMinutes}
               onChange={(e) =>
                 onUpdateSettings({
-                  oryTravelMinutes: Math.max(5, Math.min(180, Number(e.target.value) || 28)),
+                  defaultTravelMinutes: Math.max(
+                    5,
+                    Math.min(300, Number(e.target.value) || DEFAULT_SETTINGS.defaultTravelMinutes)
+                  ),
                 })
               }
               className="h-10 px-3 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-[14px] text-light-on-surface dark:text-dark-on-surface tabular-nums"
@@ -172,7 +204,7 @@ export function SettingsView({
             Horloge de suivi
           </h2>
           <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
-            Synchronisée sur l’heure locale de ton appareil, avec un mode simulé pour tester les transitions.
+            Heure locale de l’aéroport suivi quand son fuseau est connu, avec un mode simulé pour tester les transitions.
           </p>
         </div>
 

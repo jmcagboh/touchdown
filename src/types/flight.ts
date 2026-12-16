@@ -1,6 +1,6 @@
 export type FlightStatus = 'on_time' | 'delayed' | 'landed' | 'boarding';
 
-export type TransportMode = 'car' | 'transit' | 'taxi';
+export type TransportMode = 'car' | 'transit' | 'taxi' | 'motorbike_taxi';
 
 export type TabId = 'suivi' | 'rechercher' | 'alertes' | 'reglages';
 
@@ -14,6 +14,7 @@ export interface Flight {
   originCity: string;
   destinationCode: string;
   destinationCity: string;
+  destinationTimeZone?: string;
   terminal: string;
   gate: string;
   baggageClaim: string;
@@ -51,8 +52,9 @@ export interface AppSettings {
   theme: 'light' | 'dark';
   defaultMargin: MarginOption;
   defaultTransportMode: TransportMode;
-  cdgTravelMinutes: number;
-  oryTravelMinutes: number;
+  pickupAirportCode: string;
+  pickupAirportName: string;
+  defaultTravelMinutes: number;
   clockMode: 'simulated' | 'realtime';
   simulatedNowMinutes: number; // minutes from 00:00 (default 17*60 + 34 = 1054)
 }
