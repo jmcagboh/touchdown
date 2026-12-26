@@ -80,9 +80,9 @@ Le bot Telegram est un compagnon de l'application web. Il utilise un webhook Ver
    npm run telegram:set-webhook
    ```
 
-5. Dans les paramètres GitHub du dépôt, ajoute les **Actions secrets** :
-   - `TELEGRAM_REMINDERS_URL` : `https://<ton-domaine-vercel>/api/telegram/reminders`
-   - `TELEGRAM_CRON_SECRET` : la même valeur que la variable Vercel.
+5. Dans les paramètres GitHub du dépôt, ajoute le **secret Actions** `TELEGRAM_CRON_SECRET` avec la même valeur que dans Vercel.
+
+   Dans **Actions variables**, ajoute `TELEGRAM_REMINDERS_URL` avec `https://<ton-domaine-vercel>/api/telegram/reminders`.
 
    Le workflow [`telegram-reminders.yml`](./.github/workflows/telegram-reminders.yml) doit être présent sur la branche par défaut. GitHub Actions déclenche les vérifications toutes les cinq minutes; leur exécution peut être retardée par GitHub.
 6. Ouvre le bot dans Telegram et envoie `/start`.
