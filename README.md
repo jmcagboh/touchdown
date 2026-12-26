@@ -12,6 +12,7 @@ Application web mobile-first de suivi de vol et de calcul d'heure de départ id�
 - **Suivi détaillé du vol actif** : ETA estimé vs heure prévue, progression du vol, terminal, porte et tapis bagages.
 - **Recherche et ajout de vols** : recherche par numéro de vol ou code IATA d'arrivée, saisie manuelle d'un vol et connexion optionnelle à l'API **AviationStack**. La disponibilité des vols en direct dépend de la couverture AviationStack et de la clé API.
 - **Alertes et réglages** : gestion des règles de rappel, fil d'activité, thème clair/sombre et horloge réelle ou simulée.
+- **Bot Telegram** : recherche de vols en direct, calcul du départ conseillé, suivi par utilisateur et rappel automatique avant le départ.
 
 ## Stack technique
 
@@ -57,10 +58,52 @@ npm run build
 npm start
 ```
 
+## Bot Telegram (Vercel + Neon)
+
+Le bot Telegram est un compagnon de l'application web. Il utilise un webhook Vercel, Neon Serverless Postgres pour les préférences et suivis, AviationStack pour les vols, et GitHub Actions pour vérifier les rappels toutes les cinq minutes.
+
+### Mise en service
+
+1. Crée un bot avec [@BotFather](https://t.me/BotFather) et garde son token privé. Si un token ou une clé API a été partagé dans une capture, révoque-le avant de continuer.
+2. Crée une base Neon et exécute [`db/telegram.sql`](./db/telegram.sql) dans le SQL Editor de Neon.
+3. Déploie le projet sur Vercel et configure ces variables d'environnement pour Production :
+   - `AVIATIONSTACK_API_KEY` : clé AviationStack valide.
+   - `DATABASE_URL` : chaîne de connexion Neon (URL pooled recommandée).
+   - `TELEGRAM_BOT_TOKEN` : token fourni par BotFather.
+   - `TELEGRAM_WEBHOOK_SECRET` : secret aléatoire composé de lettres, chiffres, `_` ou `-`.
+   - `TELEGRAM_APP_URL` : URL HTTPS stable de l'application en production.
+   - `TELEGRAM_CRON_SECRET` : secret aléatoire pour protéger le déclencheur des rappels.
+   - Génère deux secrets différents dans PowerShell avec `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` et ne les partage pas.
+4. Configure les mêmes variables `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` et `TELEGRAM_APP_URL` dans ton `.env` local, puis enregistre le webhook vers le déploiement public :
+
+   ```bash
+   npm run telegram:set-webhook
+   ```
+
+5. Dans les paramètres GitHub du dépôt, ajoute les **Actions secrets** :
+   - `TELEGRAM_REMINDERS_URL` : `https://<ton-domaine-vercel>/api/telegram/reminders`
+   - `TELEGRAM_CRON_SECRET` : la même valeur que la variable Vercel.
+
+   Le workflow [`telegram-reminders.yml`](./.github/workflows/telegram-reminders.yml) doit être présent sur la branche par défaut. GitHub Actions déclenche les vérifications toutes les cinq minutes; leur exécution peut être retardée par GitHub.
+6. Ouvre le bot dans Telegram et envoie `/start`.
+
+### Commandes
+
+- `/vol AF123` : recherche un vol et calcule l'heure de départ conseillée.
+- `/heure AF123` : recalcule cette heure à la demande.
+- `/suivre AF123` : suit le vol et envoie un rappel quand l'heure conseillée approche.
+- `/mesvols` : affiche les vols suivis.
+- `/arreter AF123` : arrête le suivi.
+- `/trajet 35 15` : règle le trajet en minutes et la marge (10, 15 ou 30 minutes).
+
+Un utilisateur peut suivre jusqu'à trois vols simultanément. Les vérifications sont espacées selon l'heure de départ estimée afin de limiter les appels AviationStack. Les notifications dépendent de la disponibilité de l'API, des quotas du forfait et de l'exécution ponctuelle de GitHub Actions; le bot ne remplace pas les informations officielles de la compagnie ou de l'aéroport.
+
 ## Structure du projet
 
 ```text
 ├── server.ts                  # Serveur Express & proxy /api/flights/search (AviationStack)
+├── api/telegram/               # Webhook Telegram et point de contrôle des rappels
+├── db/telegram.sql             # Schéma Neon pour utilisateurs et vols suivis
 ├── src/
 │   ├── App.tsx                # État principal, persistance localStorage & navigation
 │   ├── components/            # Composants UI (Suivi, Recherche, Alertes, Réglages)

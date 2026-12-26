@@ -1,0 +1,28 @@
+name: Send Touchdown Telegram reminders
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-reminders
+  cancel-in-progress: false
+
+jobs:
+  reminders:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger scheduled reminder check
+        env:
+          REMINDERS_URL: ${{ secrets.TELEGRAM_REMINDERS_URL }}
+          CRON_SECRET: ${{ secrets.TELEGRAM_CRON_SECRET }}
+        run: |
+          test -n "$REMINDERS_URL"
+          test -n "$CRON_SECRET"
+          curl --fail-with-body --silent --show-error \
+            -X POST "$REMINDERS_URL" \
+            -H "Authorization: Bearer $CRON_SECRET"

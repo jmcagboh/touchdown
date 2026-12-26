@@ -3,6 +3,8 @@ import express from 'express';
 import type { Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import telegramWebhook from './api/telegram/webhook';
+import telegramReminders from './api/telegram/reminders';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -156,6 +158,9 @@ async function createServer() {
       aviationStackConfigured: Boolean(process.env.AVIATIONSTACK_API_KEY?.trim()),
     });
   });
+
+  app.post('/api/telegram/webhook', telegramWebhook);
+  app.post('/api/telegram/reminders', telegramReminders);
 
   app.get('/api/flights/search', async (req: Request, res: Response) => {
     const rawKey = process.env.AVIATIONSTACK_API_KEY?.trim() || '';
