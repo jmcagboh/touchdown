@@ -9,7 +9,7 @@ import {
   searchFlight,
   secureSecretEquals,
   sendTelegramMessage,
-} from '../_lib/telegram';
+} from '../_lib/telegram.js';
 
 interface TelegramRequest extends IncomingMessage {
   body?: unknown;

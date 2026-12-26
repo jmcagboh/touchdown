@@ -9,7 +9,7 @@ import {
   secureSecretEquals,
   shouldSendDepartureReminder,
   sendTelegramMessage,
-} from '../_lib/telegram';
+} from '../_lib/telegram.js';
 
 interface DueReminderRow {
   chat_id: number | string;

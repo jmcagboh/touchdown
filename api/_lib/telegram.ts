@@ -1,7 +1,10 @@
 import { timingSafeEqual } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
-import type { Flight, MarginOption } from '../../src/types/flight';
-import { computeDeparturePlan, getRealNowMinutes } from '../../src/utils/timing';
+import type { Flight, MarginOption } from '../../src/types/flight.js';
+import {
+  computeDeparturePlan,
+  getRealNowMinutes,
+} from '../../src/utils/timing.js';
 
 export interface TelegramPreferences {
   travelMinutes: number;
