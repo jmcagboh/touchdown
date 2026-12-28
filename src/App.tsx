@@ -243,10 +243,15 @@ export default function App() {
         settings.clockMode === 'realtime' && flight.destinationTimeZone
           ? getRealNowMinutes(flight.destinationTimeZone)
           : nowMinutes;
-      const plan = computeDeparturePlan(flight, flightNowMinutes);
+      const plan = computeDeparturePlan(
+        flight,
+        flightNowMinutes,
+        settings.clockMode === 'realtime' ? new Date() : undefined
+      );
       const key = `${flight.id}-${plan.recommendedDepartureMinutes}`;
       if (
         flight.status !== 'landed' &&
+        plan.recommendedDepartureTime !== '—' &&
         plan.minutesUntilDeparture >= 0 &&
         plan.minutesUntilDeparture <= 10 &&
         !departureAlertsSent.current.has(key)
@@ -428,12 +433,16 @@ export default function App() {
       settings.clockMode === 'realtime' && flight.destinationTimeZone
         ? getRealNowMinutes(flight.destinationTimeZone)
         : nowMinutes;
-    const plan = computeDeparturePlan(flight, flightNowMinutes);
+    const plan = computeDeparturePlan(
+      flight,
+      flightNowMinutes,
+      settings.clockMode === 'realtime' ? new Date() : undefined
+    );
     const newAlert: FlightAlertItem = {
       id: `alert-${Date.now()}`,
       flightNumber: flight.flightNumber,
       title: 'Vol suivi ajouté',
-      message: `${flight.originCode} → ${flight.destinationCode}. Départ conseillé à ${plan.recommendedDepartureTime}.`,
+      message: `${flight.originCode} → ${flight.destinationCode}. Départ conseillé à ${plan.recommendedDepartureTime}${plan.recommendedDepartureDate ? ` · ${plan.recommendedDepartureDate}` : ''}.`,
       timestamp: formatMinutesToTime(flightNowMinutes),
       severity: 'info',
       read: false,
@@ -474,7 +483,11 @@ export default function App() {
       settings.clockMode === 'realtime' && target.destinationTimeZone
         ? getRealNowMinutes(target.destinationTimeZone)
         : nowMinutes;
-    const plan = computeDeparturePlan(target, targetNowMinutes);
+    const plan = computeDeparturePlan(
+      target,
+      targetNowMinutes,
+      settings.clockMode === 'realtime' ? new Date() : undefined
+    );
     const item: FlightAlertItem = {
       id: `alert-test-${Date.now()}`,
       flightNumber,

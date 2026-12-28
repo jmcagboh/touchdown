@@ -1,4 +1,5 @@
-export type FlightStatus = 'on_time' | 'delayed' | 'landed' | 'boarding';
+export type FlightStatus = 'on_time' | 'delayed' | 'landed' | 'boarding' | 'unknown';
+export type FlightPhase = 'scheduled' | 'active' | 'landed' | 'unknown';
 
 export type TransportMode = 'car' | 'transit' | 'taxi' | 'motorbike_taxi';
 
@@ -9,9 +10,11 @@ export type MarginOption = 10 | 15 | 30;
 export interface Flight {
   id: string;
   flightNumber: string;
+  sharedFlightNumbers?: string[];
   airline: string;
   originCode: string;
   originCity: string;
+  originTimeZone?: string;
   destinationCode: string;
   destinationCity: string;
   destinationTimeZone?: string;
@@ -20,10 +23,15 @@ export interface Flight {
   baggageClaim: string;
   aircraft: string;
   departureTime: string; // HH:MM
+  departureTimeIso?: string;
   scheduledArrivalTime: string; // HH:MM
+  scheduledArrivalTimeIso?: string;
   estimatedArrivalTime: string; // HH:MM
+  estimatedArrivalTimeIso?: string;
+  arrivalTimeKind?: 'actual' | 'estimated' | 'scheduled' | 'unknown';
   delayMinutes: number;
   status: FlightStatus;
+  phase?: FlightPhase;
   progressPercent: number;
   travelMinutes: number;
   transportMode: TransportMode;

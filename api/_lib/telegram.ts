@@ -3,6 +3,7 @@ import { neon } from '@neondatabase/serverless';
 import type { Flight, MarginOption } from '../../src/types/flight.js';
 import {
   computeDeparturePlan,
+  formatFlightDate,
   getRealNowMinutes,
 } from '../../src/utils/timing.js';
 
@@ -68,7 +69,7 @@ export function getFlightPlan(flight: Flight, preferences: TelegramPreferences) 
     flight.destinationTimeZone ||
       (flight.destinationCode === 'LFW' ? 'Africa/Lome' : undefined)
   );
-  return computeDeparturePlan(configuredFlight, nowMinutes);
+  return computeDeparturePlan(configuredFlight, nowMinutes, new Date());
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -86,7 +87,9 @@ function isFlight(value: unknown): value is Flight {
     typeof value.estimatedArrivalTime === 'string' &&
     typeof value.travelMinutes === 'number' &&
     typeof value.safetyMargin === 'number' &&
-    ['on_time', 'delayed', 'landed', 'boarding'].includes(String(value.status))
+    ['on_time', 'delayed', 'landed', 'boarding', 'unknown'].includes(
+      String(value.status)
+    )
   );
 }
 
@@ -206,14 +209,28 @@ export function formatFlightMessage(
   const status =
     flight.status === 'landed'
       ? 'Atterri'
-      : flight.delayMinutes > 0
-        ? `Retard : +${flight.delayMinutes} min`
-        : "À l'heure";
+      : flight.status === 'unknown'
+        ? 'Non confirmé'
+        : flight.status === 'delayed'
+          ? flight.delayMinutes > 0
+            ? `Retard : +${flight.delayMinutes} min`
+            : 'Retard annoncé'
+          : "À l'heure";
+  const arrivalLabel =
+    flight.status === 'landed'
+      ? 'Arrivée réelle'
+      : flight.arrivalTimeKind === 'scheduled'
+        ? 'Arrivée prévue'
+        : 'Arrivée estimée';
+  const arrivalDate = formatFlightDate(
+    flight.estimatedArrivalTimeIso,
+    flight.destinationTimeZone
+  );
   return [
     `✈️ ${flight.flightNumber} · ${flight.airline}`,
     `${flight.originCode} → ${flight.destinationCode} · ${flight.destinationCity}`,
     `État : ${status}`,
-    `Arrivée estimée : ${flight.estimatedArrivalTime}`,
+    `${arrivalLabel} : ${flight.estimatedArrivalTime}${arrivalDate ? ` · ${arrivalDate}` : ''} (${flight.destinationCode}${flight.destinationTimeZone ? ', heure locale' : ', heure API'})`,
     `Départ conseillé : ${plan.recommendedDepartureTime} (${plan.countdownLabel})`,
     `Trajet : ${preferences.travelMinutes} min · marge : ${preferences.safetyMargin} min`,
   ].join('\n');

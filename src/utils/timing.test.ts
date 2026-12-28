@@ -69,3 +69,75 @@ test('computes departure plan with travel and safety margin', () => {
   assert.equal(plan.minutesUntilDeparture, 10);
   assert.equal(plan.statusLabel, 'Prépare-toi à partir');
 });
+
+test('does not recommend a departure time when arrival time is missing', () => {
+  const flight: Flight = {
+    id: 'missing-eta',
+    flightNumber: 'AF 1',
+    airline: 'Air France',
+    originCode: 'CDG',
+    originCity: 'Paris',
+    destinationCode: 'LFW',
+    destinationCity: 'Lomé',
+    terminal: '—',
+    gate: '—',
+    baggageClaim: '—',
+    aircraft: '—',
+    departureTime: '16:20',
+    scheduledArrivalTime: '—',
+    estimatedArrivalTime: '—',
+    delayMinutes: 0,
+    status: 'unknown',
+    progressPercent: 50,
+    travelMinutes: 35,
+    transportMode: 'car',
+    safetyMargin: 15,
+    lastUpdatedMinutesAgo: 0,
+  };
+
+  const plan = computeDeparturePlan(flight, 780);
+  assert.equal(plan.recommendedDepartureTime, '—');
+  assert.equal(plan.statusLabel, 'Horaire indisponible');
+});
+
+test('uses the arrival date for overnight flights in real-time mode', () => {
+  const flight: Flight = {
+    id: 'overnight',
+    flightNumber: 'ET 517',
+    airline: 'Ethiopian Airlines',
+    originCode: 'ADD',
+    originCity: 'Addis Ababa',
+    originTimeZone: 'Africa/Addis_Ababa',
+    destinationCode: 'LFW',
+    destinationCity: 'Lomé',
+    destinationTimeZone: 'Africa/Lome',
+    terminal: '—',
+    gate: '—',
+    baggageClaim: '—',
+    aircraft: '—',
+    departureTime: '15:50',
+    departureTimeIso: '2026-12-28T12:50:00Z',
+    scheduledArrivalTime: '11:30',
+    estimatedArrivalTime: '11:30',
+    estimatedArrivalTimeIso: '2026-12-29T11:30:00Z',
+    arrivalTimeKind: 'scheduled',
+    delayMinutes: 0,
+    status: 'unknown',
+    phase: 'scheduled',
+    progressPercent: 0,
+    travelMinutes: 35,
+    transportMode: 'car',
+    safetyMargin: 15,
+    lastUpdatedMinutesAgo: 0,
+  };
+
+  const plan = computeDeparturePlan(
+    flight,
+    16 * 60,
+    new Date('2026-12-28T16:00:00Z')
+  );
+
+  assert.equal(plan.recommendedDepartureTime, '10:40');
+  assert.equal(plan.minutesUntilDeparture, 1120);
+  assert.match(plan.recommendedDepartureDate || '', /29/);
+});

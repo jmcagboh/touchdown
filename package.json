@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "node -e \"fs.rmSync('dist',{recursive:true,force:true});fs.rmSync('server.js',{recursive:true,force:true})\"",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/utils/timing.test.ts src/data/flights.test.ts api/_lib/telegram.test.ts",
+    "test": "tsx --test src/utils/timing.test.ts src/data/flights.test.ts api/_lib/telegram.test.ts api/_lib/aviationstack.test.ts",
     "telegram:set-webhook": "tsx scripts/set-telegram-webhook.ts"
   },
   "dependencies": {

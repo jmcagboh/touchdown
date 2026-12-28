@@ -1,5 +1,5 @@
 import { Flight } from '../types/flight';
-import { getFlightStatusLabel } from '../utils/timing';
+import { formatFlightDate, getFlightStatusLabel } from '../utils/timing';
 
 interface ActiveFlightCardProps {
   flight: Flight;
@@ -17,11 +17,21 @@ export function ActiveFlightCard({
   isRefreshing = false,
 }: ActiveFlightCardProps) {
   const statusInfo = getFlightStatusLabel(flight);
+  const departureDate = formatFlightDate(
+    flight.departureTimeIso,
+    flight.originTimeZone
+  );
+  const arrivalDate = formatFlightDate(
+    flight.estimatedArrivalTimeIso,
+    flight.destinationTimeZone
+  );
 
   const badgeStyle =
     statusInfo.tone === 'warning'
       ? 'bg-warning-container text-on-warning-container dark:bg-dark-secondary-container/25 dark:text-dark-secondary'
-      : 'bg-success-container text-on-success-container dark:bg-emerald-950/60 dark:text-emerald-300';
+      : statusInfo.tone === 'neutral'
+        ? 'bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant'
+        : 'bg-success-container text-on-success-container dark:bg-emerald-950/60 dark:text-emerald-300';
 
   const shortTerminal =
     flight.terminal === '—'
@@ -57,12 +67,21 @@ export function ActiveFlightCard({
       <div className="bg-light-surface-container-low dark:bg-dark-surface-container rounded-xl p-3 flex items-center justify-between gap-3">
         <div className="flex flex-col gap-1">
           <span className="text-[12px] leading-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {flight.status === 'landed' ? 'Atterrissage confirmé' : 'Atterrissage estimé (ETA)'}
+            {flight.status === 'landed'
+              ? 'Atterrissage confirmé'
+              : flight.arrivalTimeKind === 'scheduled'
+                ? `Arrivée prévue (${flight.destinationTimeZone ? 'heure locale' : 'heure API'})`
+                : `Arrivée estimée (${flight.destinationTimeZone ? 'heure locale' : 'heure API'})`}
           </span>
           <div className="flex items-baseline gap-2">
             <span className="font-headline text-[24px] leading-[30px] tracking-[-0.25px] font-semibold text-light-on-surface dark:text-dark-on-surface tabular-nums">
               {flight.estimatedArrivalTime}
             </span>
+              {arrivalDate && (
+                <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {arrivalDate}
+                </span>
+              )}
             {flight.estimatedArrivalTime !== flight.scheduledArrivalTime && (
               <span className="font-mono text-[12px] leading-[16px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant line-through tabular-nums">
                 {flight.scheduledArrivalTime}
@@ -86,10 +105,12 @@ export function ActiveFlightCard({
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-col">
             <span className="font-mono text-[14px] leading-[18px] font-semibold text-light-on-surface dark:text-dark-on-surface">
-              {flight.originCode}
+              Départ · {flight.originCode} (
+              {flight.originTimeZone ? 'heure locale' : 'heure API'})
             </span>
             <span className="text-[12px] leading-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
               {flight.departureTime}
+              {departureDate && ` · ${departureDate}`}
             </span>
           </div>
 
@@ -97,7 +118,12 @@ export function ActiveFlightCard({
             <div className="flex-1 h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-highest overflow-hidden">
               <div
                 className="h-full rounded-full bg-light-primary dark:bg-dark-primary transition-transform duration-300 origin-left"
-                style={{ width: `${Math.max(8, Math.min(100, flight.progressPercent))}%` }}
+                style={{
+                  width:
+                    flight.phase === 'scheduled'
+                      ? '0%'
+                      : `${Math.max(8, Math.min(100, flight.progressPercent))}%`,
+                }}
               />
             </div>
             <span
@@ -110,10 +136,12 @@ export function ActiveFlightCard({
 
           <div className="flex flex-col items-end">
             <span className="font-mono text-[14px] leading-[18px] font-semibold text-light-on-surface dark:text-dark-on-surface">
-              {flight.destinationCode}
+              Arrivée · {flight.destinationCode} (
+              {flight.destinationTimeZone ? 'heure locale' : 'heure API'})
             </span>
             <span className="text-[12px] leading-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
               {flight.estimatedArrivalTime}
+              {arrivalDate && ` · ${arrivalDate}`}
             </span>
           </div>
         </div>
@@ -126,7 +154,14 @@ export function ActiveFlightCard({
               className="touchdown-live-pulse inline-block w-2 h-2 rounded-full bg-success shrink-0"
             />
             <span className="text-[12px] leading-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {flight.status === 'landed' ? 'Atterri' : 'En vol'} · Mis à jour il y a{' '}
+              {flight.phase === 'landed' || flight.status === 'landed'
+                ? 'Atterri'
+                : flight.phase === 'active'
+                  ? 'En vol'
+                  : flight.phase === 'scheduled'
+                    ? 'Programmé'
+                    : 'Phase inconnue'}{' '}
+              · Mis à jour il y a{' '}
               {flight.lastUpdatedMinutesAgo} min
             </span>
           </div>

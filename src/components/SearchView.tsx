@@ -3,10 +3,9 @@ import { searchLiveFlights } from '../services/flightApi';
 import { AppSettings, Flight } from '../types/flight';
 import {
   computeDeparturePlan,
-  formatMinutesToTime,
+  formatFlightDate,
   getFlightStatusLabel,
   getRealNowMinutes,
-  parseTimeToMinutes,
 } from '../utils/timing';
 
 interface SearchViewProps {
@@ -34,11 +33,12 @@ export function SearchView({
   // Custom flight form state
   const [customCode, setCustomCode] = useState('');
   const [customAirline, setCustomAirline] = useState('');
-  const [customOrigin, setCustomOrigin] = useState('ACC');
+  const [customOrigin, setCustomOrigin] = useState('');
   const [customDestinationCode, setCustomDestinationCode] = useState(settings.pickupAirportCode);
   const [customDestinationName, setCustomDestinationName] = useState(settings.pickupAirportName);
-  const [customTerminal, setCustomTerminal] = useState('1');
-  const [customEta, setCustomEta] = useState(() => formatMinutesToTime(nowMinutes + 80));
+  const [customTerminal, setCustomTerminal] = useState('');
+  const [customDepartureTime, setCustomDepartureTime] = useState('');
+  const [customEta, setCustomEta] = useState('');
   const [liveFlights, setLiveFlights] = useState<Flight[]>([]);
   const [isSearchingLive, setIsSearchingLive] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
@@ -137,21 +137,23 @@ export function SearchView({
       id: `custom-${cleaned.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`,
       flightNumber: cleaned,
       airline: customAirline.trim() || 'Compagnie aérienne',
-      originCode: customOrigin.trim().toUpperCase().slice(0, 3) || 'ACC',
-      originCity: customOrigin.trim().toUpperCase() || 'Accra',
+      originCode: customOrigin.trim().toUpperCase().slice(0, 3) || '—',
+      originCity: customOrigin.trim().toUpperCase() || '—',
       destinationCode,
       destinationCity: customDestinationName.trim() || destinationCode,
       destinationTimeZone: destinationCode === 'LFW' ? 'Africa/Lome' : undefined,
       terminal: customTerminal.trim() || '—',
-      gate: 'Porte attribuée',
+      gate: '—',
       baggageClaim: 'Tapis à venir',
       aircraft: 'À préciser',
-      departureTime: formatMinutesToTime(parseTimeToMinutes(customEta) - 105),
+      departureTime: customDepartureTime || '—',
       scheduledArrivalTime: customEta,
       estimatedArrivalTime: customEta,
+      arrivalTimeKind: 'estimated',
       delayMinutes: 0,
-      status: 'on_time',
-      progressPercent: 50,
+      status: 'unknown',
+      phase: 'unknown',
+      progressPercent: 0,
       travelMinutes: settings.defaultTravelMinutes,
       transportMode: settings.defaultTransportMode,
       safetyMargin: settings.defaultMargin,
@@ -160,6 +162,10 @@ export function SearchView({
 
     onToggleTrackFlight(newFlight);
     setCustomCode('');
+    setCustomOrigin('');
+    setCustomTerminal('');
+    setCustomDepartureTime('');
+    setCustomEta('');
     setShowCustomForm(false);
     onSelectAndViewFlight(newFlight.id);
   }
@@ -369,13 +375,30 @@ export function SearchView({
                 htmlFor="custom-eta"
                 className="text-[12px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant"
               >
-                Heure d’atterrissage prévue
+                Heure d’arrivée prévue *
               </label>
               <input
                 id="custom-eta"
                 type="time"
+                required
                 value={customEta}
                 onChange={(e) => setCustomEta(e.target.value)}
+                className="h-10 px-3 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-[14px] font-mono text-light-on-surface dark:text-dark-on-surface"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor="custom-departure"
+                className="text-[12px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant"
+              >
+                Heure de départ du vol (facultative)
+              </label>
+              <input
+                id="custom-departure"
+                type="time"
+                value={customDepartureTime}
+                onChange={(e) => setCustomDepartureTime(e.target.value)}
                 className="h-10 px-3 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-[14px] font-mono text-light-on-surface dark:text-dark-on-surface"
               />
             </div>
@@ -415,17 +438,31 @@ export function SearchView({
                 transportMode: settings.defaultTransportMode,
                 safetyMargin: settings.defaultMargin,
               };
+              const departureDate = formatFlightDate(
+                catalogFlight.departureTimeIso,
+                catalogFlight.originTimeZone
+              );
+              const arrivalDate = formatFlightDate(
+                catalogFlight.estimatedArrivalTimeIso,
+                catalogFlight.destinationTimeZone
+              );
             const flightNowMinutes =
               clockMode === 'realtime' && catalogFlight.destinationTimeZone
                 ? getRealNowMinutes(catalogFlight.destinationTimeZone)
                 : nowMinutes;
-            const plan = computeDeparturePlan(trackedVersion, flightNowMinutes);
+            const plan = computeDeparturePlan(
+              trackedVersion,
+              flightNowMinutes,
+              clockMode === 'realtime' ? new Date() : undefined
+            );
             const statusInfo = getFlightStatusLabel(catalogFlight);
 
             const badgeClass =
               statusInfo.tone === 'warning'
                 ? 'bg-warning-container text-on-warning-container dark:bg-dark-secondary-container/25 dark:text-dark-secondary'
-                : 'bg-success-container text-on-success-container dark:bg-emerald-950/60 dark:text-emerald-300';
+                : statusInfo.tone === 'neutral'
+                  ? 'bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                  : 'bg-success-container text-on-success-container dark:bg-emerald-950/60 dark:text-emerald-300';
 
             return (
               <div
@@ -457,15 +494,53 @@ export function SearchView({
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
-                  <div className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
-                    ETA <span className="font-mono font-semibold text-light-on-surface dark:text-dark-on-surface">{catalogFlight.estimatedArrivalTime}</span> · Départ à{' '}
+                {catalogFlight.sharedFlightNumbers &&
+                  catalogFlight.sharedFlightNumbers.length > 0 && (
+                    <p className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      Aussi vendu sous : {catalogFlight.sharedFlightNumbers.join(', ')}
+                    </p>
+                  )}
+
+                <div className="flex flex-col gap-1.5 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+                  <p className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                    Départ du vol ({catalogFlight.originCode},{' '}
+                    {catalogFlight.originTimeZone ? 'heure locale' : 'heure fournie par l’API'}) :{' '}
+                    <span className="font-mono font-semibold text-light-on-surface dark:text-dark-on-surface">
+                      {catalogFlight.departureTime}
+                    </span>
+                    {departureDate && ` · ${departureDate}`}
+                    {' · '}{catalogFlight.arrivalTimeKind === 'scheduled'
+                      ? 'Arrivée prévue'
+                      : catalogFlight.arrivalTimeKind === 'actual'
+                        ? 'Arrivée confirmée'
+                        : 'Arrivée estimée'} ({catalogFlight.destinationCode},{' '}
+                    {catalogFlight.destinationTimeZone ? 'heure locale' : 'heure fournie par l’API'}) :{' '}
+                    <span className="font-mono font-semibold text-light-on-surface dark:text-dark-on-surface">
+                      {catalogFlight.estimatedArrivalTime}
+                    </span>
+                    {arrivalDate && ` · ${arrivalDate}`}
+                  </p>
+                  <p className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                    Départ conseillé pour rejoindre {catalogFlight.destinationCode} :{' '}
                     <span className="font-mono font-semibold text-light-on-surface dark:text-dark-on-surface">
                       {plan.recommendedDepartureTime}
                     </span>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
+                    {plan.recommendedDepartureDate &&
+                      ` · ${plan.recommendedDepartureDate}`}
+                    {plan.recommendedDepartureTime !== '—' &&
+                      ` · trajet ${trackedVersion.travelMinutes} min + marge ${trackedVersion.safetyMargin} min`}
+                  </p>
+                  {catalogFlight.status === 'unknown' && (
+                    <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      Statut non confirmé par AviationStack.
+                    </p>
+                  )}
+                  {plan.recommendedDepartureTime === '—' && (
+                    <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      L’heure de départ conseillée sera calculée quand l’ETA sera disponible.
+                    </p>
+                  )}
+                  <div className="flex items-center justify-end gap-2">
                     {isTracked && (
                       <button
                         type="button"

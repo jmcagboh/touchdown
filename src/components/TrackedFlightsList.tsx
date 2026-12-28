@@ -1,5 +1,10 @@
 import { Flight } from '../types/flight';
-import { computeDeparturePlan, getFlightStatusLabel, getRealNowMinutes } from '../utils/timing';
+import {
+  computeDeparturePlan,
+  formatFlightDate,
+  getFlightStatusLabel,
+  getRealNowMinutes,
+} from '../utils/timing';
 import type { AppSettings } from '../types/flight';
 
 interface TrackedFlightsListProps {
@@ -63,13 +68,23 @@ export function TrackedFlightsList({
               clockMode === 'realtime' && flight.destinationTimeZone
                 ? getRealNowMinutes(flight.destinationTimeZone)
                 : nowMinutes;
-            const plan = computeDeparturePlan(flight, flightNowMinutes);
+            const plan = computeDeparturePlan(
+              flight,
+              flightNowMinutes,
+              clockMode === 'realtime' ? new Date() : undefined
+            );
+            const arrivalDate = formatFlightDate(
+              flight.estimatedArrivalTimeIso,
+              flight.destinationTimeZone
+            );
             const statusInfo = getFlightStatusLabel(flight);
 
             const badgeClass =
               statusInfo.tone === 'warning'
                 ? 'bg-warning-container text-on-warning-container dark:bg-dark-secondary-container/25 dark:text-dark-secondary'
-                : 'bg-success-container text-on-success-container dark:bg-emerald-950/60 dark:text-emerald-300';
+                : statusInfo.tone === 'neutral'
+                  ? 'bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                  : 'bg-success-container text-on-success-container dark:bg-emerald-950/60 dark:text-emerald-300';
 
             return (
               <button
@@ -103,6 +118,18 @@ export function TrackedFlightsList({
                 </div>
 
                 <div className="flex flex-col items-end gap-1 shrink-0">
+                  <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {flight.arrivalTimeKind === 'scheduled'
+                      ? 'Arrivée prévue'
+                      : flight.arrivalTimeKind === 'actual'
+                        ? 'Arrivée confirmée'
+                        : 'Arrivée estimée'}{' '}
+                    ·{' '}
+                    {flight.destinationTimeZone
+                      ? `heure locale ${flight.destinationCode}`
+                      : `heure API · ${flight.destinationCode}`}
+                    {arrivalDate && ` · ${arrivalDate}`}
+                  </span>
                   <span className="font-mono text-[14px] leading-[18px] font-semibold text-light-on-surface dark:text-dark-on-surface tabular-nums">
                     {flight.estimatedArrivalTime}
                   </span>

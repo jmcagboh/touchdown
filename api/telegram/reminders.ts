@@ -77,6 +77,10 @@ async function processReminder(row: DueReminderRow): Promise<boolean> {
   };
   const plan = getFlightPlan(result.flight, preferences);
   const sql = getDatabase();
+  if (plan.recommendedDepartureTime === '—') {
+    await setNextCheck(chatId, flightIata, 15);
+    return false;
+  }
   if (shouldSendDepartureReminder(plan.minutesUntilDeparture)) {
     const lateNotice =
       plan.minutesUntilDeparture <= 0
@@ -87,7 +91,7 @@ async function processReminder(row: DueReminderRow): Promise<boolean> {
       [
         `⏰ Rappel Touchdown · ${result.flight.flightNumber}`,
         `${result.flight.originCode} → ${result.flight.destinationCode}`,
-        `Départ conseillé : ${plan.recommendedDepartureTime}.`,
+        `Départ conseillé : ${plan.recommendedDepartureTime}${plan.recommendedDepartureDate ? ` · ${plan.recommendedDepartureDate}` : ''}.`,
         lateNotice,
       ].join('\n')
     );

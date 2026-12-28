@@ -34,7 +34,11 @@ export function DepartureHeroCard({
     clockMode === 'realtime' && flight.destinationTimeZone
       ? getRealNowMinutes(flight.destinationTimeZone)
       : nowMinutes;
-  const plan = computeDeparturePlan(flight, flightNowMinutes);
+  const plan = computeDeparturePlan(
+    flight,
+    flightNowMinutes,
+    clockMode === 'realtime' ? new Date() : undefined
+  );
   const terminalLabel = formatTerminalLabel(flight.destinationCode, flight.terminal);
   const currentTimeFormatted = formatMinutesToTime(flightNowMinutes);
 
@@ -43,7 +47,9 @@ export function DepartureHeroCard({
       ? 'bg-warning-container text-on-warning-container dark:bg-dark-secondary-container/25 dark:text-dark-secondary'
       : plan.tone === 'danger'
         ? 'bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container'
-        : 'bg-success-container text-on-success-container dark:bg-emerald-950/60 dark:text-emerald-300';
+        : plan.tone === 'neutral'
+          ? 'bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant'
+          : 'bg-success-container text-on-success-container dark:bg-emerald-950/60 dark:text-emerald-300';
 
   return (
     <section
@@ -83,8 +89,16 @@ export function DepartureHeroCard({
               {plan.recommendedDepartureTime}
             </span>
             <span className="text-[12px] leading-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
-              heure locale · il est {currentTimeFormatted}
+              {flight.destinationTimeZone
+                ? `heure locale ${flight.destinationCode}`
+                : 'heure de référence'}{' '}
+              · il est {currentTimeFormatted}
             </span>
+            {plan.recommendedDepartureDate && (
+              <span className="text-[12px] leading-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Date conseillée : {plan.recommendedDepartureDate}
+              </span>
+            )}
           </div>
         </div>
 
