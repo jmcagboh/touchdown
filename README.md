@@ -5,7 +5,7 @@ Application web mobile-first de suivi de vol et de calcul d'heure de départ id�
 ## Fonctionnalités
 
 - **Décision de départ en temps réel** : calcul automatique de l'heure de départ conseillée (`ETA - durée du trajet - marge de sécurité`) avec gestion des vols tardifs après minuit et des fuseaux horaires des aéroports.
-- **Conçue pour le Togo** : Lomé–Tokoin (LFW) est l'aéroport par défaut, avec des exemples de vols simulés en Afrique de l'Ouest.
+- **Conçue pour le Togo** : Lomé–Tokoin (LFW) est l'aéroport par défaut. Aucun vol fictif n'est préchargé; seules les recherches en direct et les vols ajoutés par l'utilisateur s'affichent.
 - **Utilisable à l'international** : code IATA d'arrivée configurable, recherche de vols par numéro ou par aéroport, et saisie manuelle de vols vers n'importe quel aéroport.
 - **Trajet ajustable** : temps de trajet par défaut configurable, choix entre voiture, taxi, transport public ou zémidjan, et ajustement individuel par vol.
 - **Identité Touchdown** : écran d'accueil de première visite et icône dédiée dans l'onglet du navigateur.

@@ -9,8 +9,6 @@ export function SplashScreen({
   airportName,
   onContinue,
 }: SplashScreenProps) {
-  const airportLabel = airportName.split(' - ')[0].trim() || airportCode;
-
   return (
     <main className="touchdown-splash-enter relative isolate min-h-screen overflow-hidden bg-[#041629] text-white">
       <div
@@ -167,20 +165,19 @@ export function SplashScreen({
               <div className="relative z-10 flex items-center justify-between gap-3">
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.19em] text-white/45">
-                    Aperçu · données simulées
+                    Votre prochain suivi
                   </p>
-                  <p className="mt-1 font-mono text-sm font-semibold tracking-wide">SIM 101</p>
+                  <p className="mt-1 font-headline text-lg font-semibold tracking-wide">Un vol à suivre ?</p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0ed9a2]/15 px-3 py-1.5 text-[10px] font-semibold text-[#89f0cc]">
-                  <span className="touchdown-live-pulse h-1.5 w-1.5 rounded-full bg-[#33e6a8]" />
-                  En approche
+                <span className="rounded-full bg-white/[0.08] px-3 py-1.5 text-[10px] font-semibold text-white/65">
+                  À rechercher
                 </span>
               </div>
 
               <div className="relative mt-9 flex items-center justify-between">
                 <div>
-                  <p className="font-headline text-3xl font-bold tracking-tight">ACC</p>
-                  <p className="mt-1 text-[11px] text-white/45">Accra</p>
+                  <p className="font-headline text-xl font-bold tracking-tight">VOL</p>
+                  <p className="mt-1 text-[11px] text-white/45">Numéro à saisir</p>
                 </div>
                 <div className="mx-4 flex flex-1 items-center">
                   <div className="h-px flex-1 bg-gradient-to-r from-white/15 via-[#f4bd63]/70 to-white/15" />
@@ -191,37 +188,28 @@ export function SplashScreen({
                 </div>
                 <div className="text-right">
                   <p className="font-headline text-3xl font-bold tracking-tight">{airportCode}</p>
-                  <p className="mt-1 max-w-[130px] truncate text-[11px] text-white/55">{airportLabel}</p>
+                  <p className="mt-1 max-w-[130px] truncate text-[11px] text-white/55">Aéroport d’arrivée</p>
                 </div>
               </div>
 
               <div className="relative mt-8 rounded-2xl border border-white/10 bg-[#07182a]/70 p-4">
-                <div className="flex items-end justify-between gap-4">
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">
-                      Atterrissage estimé
-                    </p>
-                    <p className="mt-1 font-mono text-3xl font-semibold tabular-nums">14:55</p>
-                  </div>
-                  <span className="rounded-full bg-[#f4bd63]/15 px-3 py-1.5 text-[11px] font-semibold text-[#f4d293]">
-                    +12 min
-                  </span>
-                </div>
-                <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3">
-                  <span className="text-[11px] text-white/50">Départ conseillé</span>
-                  <span className="font-mono text-[14px] font-semibold text-[#f4bd63]">14:05</span>
-                </div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">
+                  Prêt quand tu l’es
+                </p>
+                <p className="mt-2 text-sm leading-6 text-white/75">
+                  Recherche le numéro du vol pour consulter ses informations et calculer quand partir.
+                </p>
               </div>
 
               <div className="relative mt-5 flex items-center gap-2 text-[11px] text-white/45">
                 <span className="material-symbols-outlined text-[16px] text-[#a6d9c9]">
                   schedule
                 </span>
-                Votre trajet et votre marge sont pris en compte.
+                Aucun vol de démonstration · uniquement tes recherches.
               </div>
             </div>
             <p className="relative mt-4 text-center text-[10px] uppercase tracking-[0.18em] text-white/35">
-              Un exemple visuel · pas un vol réel
+              Aucune donnée de vol fictive
             </p>
           </section>
         </div>

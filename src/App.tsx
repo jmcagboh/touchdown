@@ -10,10 +10,10 @@ import { SplashScreen } from './components/SplashScreen';
 import { TrackedFlightsList } from './components/TrackedFlightsList';
 import { TravelTimeModal } from './components/TravelTimeModal';
 import {
-  buildInitialAlerts,
-  buildInitialTrackedFlights,
   DEFAULT_ALERT_RULES,
   DEFAULT_SETTINGS,
+  removeDemoAlerts,
+  removeDemoFlights,
 } from './data/flights';
 import { fetchLiveFlightStatus } from './services/flightApi';
 import {
@@ -34,12 +34,6 @@ const STORAGE_KEYS = {
   alerts: 'touchdown_alerts_v2',
   settings: 'touchdown_settings_v2',
   splashSeen: 'touchdown_splash_seen_v1',
-};
-
-const LEGACY_DEMO_FLIGHT_IDS: Record<string, string> = {
-  'af-1427': 'sim-101',
-  'u2-4812': 'sim-202',
-  'af-7621': 'sim-303',
 };
 
 function loadFromStorage<T>(key: string, fallback: () => T): T {
@@ -71,20 +65,16 @@ function isFlight(value: unknown): value is Flight {
 }
 
 function loadFlights(): Flight[] {
-  const initialFlights = () => buildInitialTrackedFlights(getRealNowMinutes('Africa/Lome'));
-  const value = loadFromStorage<unknown>(STORAGE_KEYS.flights, initialFlights);
-  if (!Array.isArray(value)) return initialFlights();
-  const flights = value.filter(isFlight);
-  if (!flights.some((flight) => flight.id in LEGACY_DEMO_FLIGHT_IDS)) return flights;
-  return [
-    ...flights.filter((flight) => !(flight.id in LEGACY_DEMO_FLIGHT_IDS)),
-    ...initialFlights(),
-  ];
+  const value = loadFromStorage<unknown>(STORAGE_KEYS.flights, () => []);
+  if (!Array.isArray(value)) return [];
+  return removeDemoFlights(value.filter(isFlight));
 }
 
 function loadActiveFlightId(): string {
-  const value = loadFromStorage(STORAGE_KEYS.activeFlightId, () => 'sim-101');
-  return LEGACY_DEMO_FLIGHT_IDS[value] ?? value;
+  const value = loadFromStorage(STORAGE_KEYS.activeFlightId, () => '');
+  return typeof value === 'string' && !value.toLowerCase().startsWith('sim-')
+    ? value
+    : '';
 }
 
 function loadAlertRules(): AlertRule[] {
@@ -103,8 +93,7 @@ function loadAlertRules(): AlertRule[] {
 }
 
 function loadAlerts(): FlightAlertItem[] {
-  const initialAlerts = () => buildInitialAlerts(getRealNowMinutes('Africa/Lome'));
-  const value = loadFromStorage<unknown>(STORAGE_KEYS.alerts, initialAlerts);
+  const value = loadFromStorage<unknown>(STORAGE_KEYS.alerts, () => []);
   if (
     !Array.isArray(value) ||
     !value.every(
@@ -116,16 +105,9 @@ function loadAlerts(): FlightAlertItem[] {
         typeof (alert as Partial<FlightAlertItem>).read === 'boolean'
     )
   ) {
-    return initialAlerts();
+    return [];
   }
-  const oldDemoAlerts = new Set(['alert-1', 'alert-2', 'alert-3']);
-  if (!value.some((alert) => oldDemoAlerts.has((alert as FlightAlertItem).id))) {
-    return value as FlightAlertItem[];
-  }
-  return [
-    ...initialAlerts(),
-    ...value.filter((alert) => !oldDemoAlerts.has((alert as FlightAlertItem).id)),
-  ];
+  return removeDemoAlerts(value as FlightAlertItem[]);
 }
 
 function loadSettings(): AppSettings {
@@ -244,8 +226,9 @@ export default function App() {
   }, [settings.pickupAirportCode]);
 
   useEffect(() => {
-    if (!trackedFlights.some((flight) => flight.id === activeFlightId) && trackedFlights[0]) {
-      setActiveFlightId(trackedFlights[0].id);
+    if (!trackedFlights.some((flight) => flight.id === activeFlightId)) {
+      const nextActiveFlightId = trackedFlights[0]?.id ?? '';
+      if (activeFlightId !== nextActiveFlightId) setActiveFlightId(nextActiveFlightId);
     }
   }, [activeFlightId, trackedFlights]);
 
@@ -482,19 +465,21 @@ export default function App() {
 
   function handleTriggerTestAlert() {
     const target = activeFlight ?? trackedFlights[0];
-    const flightNumber = target ? target.flightNumber : 'SIM 101';
+    if (!target) {
+      showToast('Ajoute un vol avant de tester un rappel.');
+      return;
+    }
+    const flightNumber = target.flightNumber;
     const targetNowMinutes =
-      target && settings.clockMode === 'realtime' && target.destinationTimeZone
+      settings.clockMode === 'realtime' && target.destinationTimeZone
         ? getRealNowMinutes(target.destinationTimeZone)
         : nowMinutes;
-    const plan = target ? computeDeparturePlan(target, targetNowMinutes) : null;
+    const plan = computeDeparturePlan(target, targetNowMinutes);
     const item: FlightAlertItem = {
       id: `alert-test-${Date.now()}`,
       flightNumber,
       title: 'Rappel de départ',
-      message: plan
-        ? `Pars à ${plan.recommendedDepartureTime} (${plan.countdownLabel}) pour rejoindre l’aéroport ${target.destinationCode}.`
-        : 'Prépare-toi à partir vers le terminal.',
+      message: `Rappel de test : pars à ${plan.recommendedDepartureTime} (${plan.countdownLabel}) pour rejoindre l’aéroport ${target.destinationCode}.`,
       timestamp: formatMinutesToTime(targetNowMinutes),
       severity: 'warning',
       read: false,
@@ -504,29 +489,16 @@ export default function App() {
   }
 
   function handleUpdateSettings(patch: Partial<AppSettings>) {
-    const clockModeChanged =
-      patch.clockMode !== undefined && patch.clockMode !== settings.clockMode;
     setSettings((prev) => ({ ...prev, ...patch }));
-
-    if (clockModeChanged && patch.clockMode) {
-      const targetNow =
-        patch.clockMode === 'realtime'
-          ? getRealNowMinutes(settings.pickupAirportCode === 'LFW' ? 'Africa/Lome' : undefined)
-          : settings.simulatedNowMinutes;
-      setTrackedFlights(buildInitialTrackedFlights(targetNow));
-      setAlerts(buildInitialAlerts(targetNow));
-      setActiveFlightId('sim-101');
-    }
   }
 
   function handleResetAll() {
-    const currentNow = getRealNowMinutes('Africa/Lome');
-    setTrackedFlights(buildInitialTrackedFlights(currentNow));
-    setActiveFlightId('sim-101');
+    setTrackedFlights([]);
+    setActiveFlightId('');
     setAlertRules(DEFAULT_ALERT_RULES);
-    setAlerts(buildInitialAlerts(currentNow));
+    setAlerts([]);
     setSettings(DEFAULT_SETTINGS);
-    showToast('Données synchronisées sur l’heure actuelle');
+    showToast('Préférences réinitialisées · aucun vol suivi');
   }
 
   if (showSplash) {

@@ -1,5 +1,4 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { buildSearchableCatalog } from '../data/flights';
 import { searchLiveFlights } from '../services/flightApi';
 import { AppSettings, Flight } from '../types/flight';
 import {
@@ -34,7 +33,7 @@ export function SearchView({
 
   // Custom flight form state
   const [customCode, setCustomCode] = useState('');
-  const [customAirline, setCustomAirline] = useState('Vol de démonstration');
+  const [customAirline, setCustomAirline] = useState('');
   const [customOrigin, setCustomOrigin] = useState('ACC');
   const [customDestinationCode, setCustomDestinationCode] = useState(settings.pickupAirportCode);
   const [customDestinationName, setCustomDestinationName] = useState(settings.pickupAirportName);
@@ -43,8 +42,6 @@ export function SearchView({
   const [liveFlights, setLiveFlights] = useState<Flight[]>([]);
   const [isSearchingLive, setIsSearchingLive] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
-
-  const catalog = useMemo(() => buildSearchableCatalog(nowMinutes), [nowMinutes]);
 
   useEffect(() => {
     const trimmed = query.trim().toUpperCase().replace(/\s+/g, '');
@@ -127,21 +124,8 @@ export function SearchView({
             flight.destinationCity.toLowerCase().includes(q))
       );
     }
-    const q = query.trim().toLowerCase();
-    return catalog.filter((flight) => {
-      if (!showAllAirports && flight.destinationCode !== airportFilter.toUpperCase()) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        flight.flightNumber.toLowerCase().includes(q) ||
-        flight.airline.toLowerCase().includes(q) ||
-        flight.originCode.toLowerCase().includes(q) ||
-        flight.originCity.toLowerCase().includes(q) ||
-        flight.destinationCode.toLowerCase().includes(q)
-      );
-    });
-  }, [liveFlights, catalog, query, airportFilter, showAllAirports]);
+    return [];
+  }, [liveFlights, query, airportFilter, showAllAirports]);
 
   function handleAddCustomFlight(e: FormEvent) {
     e.preventDefault();
@@ -259,7 +243,7 @@ export function SearchView({
           <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
             {isSearchingLive
               ? 'Recherche en cours...'
-              : `${filteredCatalog.length} résultat${filteredCatalog.length > 1 ? 's' : ''}`}
+          : `${filteredCatalog.length} vol${filteredCatalog.length > 1 ? 's' : ''} réel${filteredCatalog.length > 1 ? 's' : ''}`}
           </span>
         </div>
 
@@ -413,7 +397,12 @@ export function SearchView({
         {filteredCatalog.length === 0 ? (
           <div className="col-span-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-2xl p-6 text-center">
             <p className="text-[14px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Aucun vol correspondant à « {query} ». Utilise « Vol manuel » pour l’ajouter.
+              {liveError
+                ? 'Aucun résultat en direct pour cette recherche.'
+                : query
+                  ? `Aucun vol réel trouvé pour « ${query} ».`
+                  : 'Aucun vol réel trouvé pour le moment.'}{' '}
+              Tu peux rechercher par numéro de vol ou saisir tes propres informations manuellement.
             </p>
           </div>
         ) : (
